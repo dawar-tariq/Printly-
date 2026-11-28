@@ -5,6 +5,7 @@ import { enforcePublicRateLimit } from '@/lib/rate-limit';
 import { isDefiniteDatabaseRejection } from '@/lib/database-error';
 import { createAdminSupabase } from '@/lib/supabase';
 import { shopSignupInput } from '@/lib/contracts';
+import { SHOP_SIGNUP_POLICY_REVISION } from '@/lib/shop-signup-consent';
 import { isGstinFormat, normalizeGstin, publicShopPath } from '@/lib/shop-identity';
 import { proofSubmissionError, readProofSubmission, removePhotoProof, uploadPhotoProof } from '@/lib/name-proof';
 
@@ -52,6 +53,8 @@ export async function POST(req: Request) {
   const hasAttribution = !!referral_code;
   // The programmes are not launched: never accept codes on the live website.
   if (hasAttribution && process.env.PRINTLY_ISOLATED_TEST !== '1') return jsonError(404, 'programme_unavailable', 'Referral and affiliate programmes are not available yet.');
+  const consent = z.object({ policy_consent: z.literal(true), policy_revision: z.literal(SHOP_SIGNUP_POLICY_REVISION) }).safeParse(submission.payload);
+  if (!consent.success) return jsonError(422, 'consent_required', 'Please agree to the current terms and privacy policy before applying.');
   const d = parsed.data;
   const admin = createAdminSupabase();
   const shopName = d.shop_name.trim();
@@ -123,7 +126,7 @@ export async function POST(req: Request) {
     const code = shortCode();
     let result;
     try {
-      result = await admin.rpc(hasAttribution ? 'program_create_shop_application_single' : 'create_shop_application', {
+      result = await admin.rpc('create_shop_application_with_consent', {
         p_shop: {
           id: shopId, owner_id: userId, slug: `shop-${code.toLowerCase()}`, short_code: code,
           name: shopName, owner_name: d.owner_name.trim(), address: d.address.trim(), city: d.city.trim(),
@@ -134,7 +137,8 @@ export async function POST(req: Request) {
         p_rates: rates,
         p_inventory: (d.inventory ?? []).map((item) => ({ ...item, name: item.name.trim() })),
         p_photo_path: photoPath,
-        ...(hasAttribution ? { p_referral_code: referral_code } : {}),
+        p_referral_code: referral_code ?? null,
+        p_policy_revision: SHOP_SIGNUP_POLICY_REVISION,
       });
     } catch { return unconfirmedApplication(); }
     const { data: shop, error } = result;
@@ -150,6 +154,7 @@ export async function POST(req: Request) {
     if (error?.message.includes('DUPLICATE_NAME_PROOF_REQUIRED')) {
       return jsonError(409, 'duplicate_name_requires_proof', 'This name is already in use. Add a shop photo or a valid-format GSTIN for review.');
     }
+    if (error?.message.includes('POLICY_REVISION_CHANGED')) return jsonError(409, 'policy_changed', 'The terms have changed. Reload the page and review them before applying.');
     if (error?.message.includes('INVALID_REFERRAL_CODE') || error?.message.includes('INVALID_AFFILIATE_CODE') || error?.message.includes('INVALID_OWNER_CODE') || error?.message.includes('SELF_REFERRAL')) {
       return jsonError(422, 'invalid_referral_code', 'The referral code is invalid or unavailable. Check it and try again.');
     }

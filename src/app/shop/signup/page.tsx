@@ -7,6 +7,7 @@ import { Loader2, CheckCircle2, Store, ArrowLeft, ArrowRight, Plus, Trash2, Shie
 import { cn } from '@/lib/utils';
 import { isGstinFormat, normalizeShopName } from '@/lib/shop-identity';
 import { passwordPolicyError } from '@/lib/password-policy';
+import { SHOP_SIGNUP_POLICY_REVISION } from '@/lib/shop-signup-consent';
 import styles from './signup.module.css';
 
 const STEPS = [
@@ -52,6 +53,7 @@ interface InvRow { name: string; category: string; qty: string; unit: string; lo
 
 export default function ShopSignupPage() {
   const [step, setStep] = useState(0);
+  const [policyConsent, setPolicyConsent] = useState(false);
   const [referralCode, setReferralCode] = useState('');
   const testProgrammes = process.env.NEXT_PUBLIC_PRINTLY_ISOLATED_TEST === '1';
   useEffect(() => {
@@ -109,10 +111,10 @@ export default function ShopSignupPage() {
         form.owner_name.trim().length >= 2 && emailOk && !passwordPolicyError(form.password) && phoneOk && form.address.trim().length >= 3 && form.city.trim().length >= 2;
       case 1: return true; // business details are optional but encouraged
       case 2: return services.length >= 1;
-      case 3: return inventory.every((i) => !i.name.trim() || Number(i.qty || 0) >= 0);
-      default: return true;
+      case 3: return policyConsent && inventory.every((i) => !i.name.trim() || Number(i.qty || 0) >= 0);
+      default: return policyConsent;
     }
-  }, [step, form, services, inventory, nameCheck, normalizedName, photo]);
+  }, [step, form, services, inventory, nameCheck, normalizedName, photo, policyConsent]);
 
   const toggleService = (v: string) => setServices((s) => (s.includes(v) ? s.filter((x) => x !== v) : [...s, v]));
   const setInv = (idx: number, k: keyof InvRow, v: string) => setInventory((rows) => rows.map((r, i) => (i === idx ? { ...r, [k]: v } : r)));
@@ -123,6 +125,8 @@ export default function ShopSignupPage() {
     setBusy(true); setError(null);
     try {
       const payload = {
+        policy_consent: policyConsent,
+        policy_revision: SHOP_SIGNUP_POLICY_REVISION,
         shop_name: form.shop_name.trim(),
         owner_name: form.owner_name.trim(),
         email: form.email.trim(),
@@ -362,6 +366,12 @@ export default function ShopSignupPage() {
             </div>
           )}
 
+          {step === STEPS.length - 1 && <div className="mt-5 rounded-xl border border-neutral-200 bg-white p-4">
+            <label className="flex items-start gap-3 text-sm text-neutral-800" htmlFor="policy-consent">
+              <input id="policy-consent" type="checkbox" className="mt-1 h-4 w-4 accent-orange-600" checked={policyConsent} onChange={(event) => setPolicyConsent(event.target.checked)} required />
+              <span>I agree to the <Link href="/terms" target="_blank" rel="noopener noreferrer" className="font-bold text-orange-700 underline">Terms &amp; Conditions</Link> and <Link href="/privacy" target="_blank" rel="noopener noreferrer" className="font-bold text-orange-700 underline">Privacy Policy</Link>. *</span>
+            </label>
+          </div>}
           {error && <p role="alert" className="mt-4 text-sm text-red-600 bg-red-50 border border-red-200 rounded-xl px-3 py-2 flex items-center gap-2"><CircleAlert size={15} />{error}</p>}
           {!stepValid && step === 0 && <p className="mt-4 text-[11px] text-neutral-500">Fill shop name, your name, a valid email, password (12+ characters), phone, address and city to continue.</p>}
 

@@ -21,8 +21,9 @@ vi.mock('@/lib/api', () => ({
   jsonError: (status: number, code: string, message: string) => Response.json({ error: { code, message } }, { status }),
 }));
 import { POST } from './route';
+import { SHOP_SIGNUP_POLICY_REVISION } from '@/lib/shop-signup-consent';
 
-const base = { shop_name: 'Bright Prints', owner_name: 'Asha Khan', email: 'asha@example.com', password: 'new-password-123', phone: '9906000000', address: 'Shop 4', city: 'Srinagar' };
+const base = { policy_consent: true, policy_revision: SHOP_SIGNUP_POLICY_REVISION, shop_name: 'Bright Prints', owner_name: 'Asha Khan', email: 'asha@example.com', password: 'new-password-123', phone: '9906000000', address: 'Shop 4', city: 'Srinagar' };
 function request(body: unknown) {
   return new Request('http://localhost/api/shop/signup', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
 }
@@ -42,6 +43,18 @@ beforeEach(() => {
 });
 
 describe('shop signup', () => {
+  it.each([false, undefined, 'true'])("requires explicit consent (%s) before creating an account", async (policy_consent) => {
+    const response = await POST(request({ ...base, policy_consent }));
+    expect(response.status).toBe(422);
+    expect((await response.json()).error.code).toBe('consent_required');
+    expect(mocks.createUser).not.toHaveBeenCalled();
+    expect(mocks.rpc).not.toHaveBeenCalled();
+  });
+  it('rejects an outdated policy version before creating an account', async () => {
+    const response = await POST(request({ ...base, policy_revision: 'old' }));
+    expect(response.status).toBe(422);
+    expect(mocks.createUser).not.toHaveBeenCalled();
+  });
   it('stops a rate-limited request before checking names or creating accounts', async () => {
     mocks.limit.mockResolvedValueOnce(Response.json({ error: { code: 'rate_limited' } }, { status: 429 }));
     expect((await POST(request(base))).status).toBe(429);
@@ -54,7 +67,7 @@ describe('shop signup', () => {
     expect(response.status).toBe(200);
     expect(body.customer_path).toBe(`/s/p-${body.short_code.toLowerCase()}`);
     expect(body.short_code).toMatch(/^[A-HJ-NP-Z2-9]{8}$/);
-    const params = mocks.rpc.mock.calls.find(([name]) => name === 'create_shop_application')![1];
+    const params = mocks.rpc.mock.calls.find(([name]) => name === 'create_shop_application_with_consent')![1];
     expect(params.p_photo_path).toBeNull();
     expect(params.p_shop.slug).not.toContain('bright');
     expect(params.p_services).toHaveLength(5);
@@ -92,7 +105,7 @@ describe('shop signup', () => {
     form.append('proof', new File([new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])], 'shop.png', { type: 'image/png' }));
     const response = await POST(new Request('http://localhost/api/shop/signup', { method: 'POST', body: form }));
     expect(response.status).toBe(200);
-    const params = mocks.rpc.mock.calls.find(([name]) => name === 'create_shop_application')![1];
+    const params = mocks.rpc.mock.calls.find(([name]) => name === 'create_shop_application_with_consent')![1];
     expect(params.p_photo_path).toMatch(new RegExp(`^${params.p_shop.id}/.+\\.png$`));
     expect(mocks.upload).toHaveBeenCalledOnce();
     expect(mocks.remove).not.toHaveBeenCalled();
@@ -149,9 +162,9 @@ describe('isolated programme attribution', () => {
   it('passes one code to the transactional signup wrapper', async () => {
     const response = await POST(request({ ...base, referral_code: 'ABCDEF123456' }));
     expect(response.status).toBe(200);
-    const call = mocks.rpc.mock.calls.find(([name]) => name === 'program_create_shop_application_single');
+    const call = mocks.rpc.mock.calls.find(([name]) => name === 'create_shop_application_with_consent');
     expect(call?.[1]).toMatchObject({ p_referral_code: 'ABCDEF123456' });
-    expect(mocks.rpc.mock.calls.some(([name]) => name === 'create_shop_application')).toBe(false);
+    expect(call?.[1].p_policy_revision).toBe(SHOP_SIGNUP_POLICY_REVISION);
   });
   it('rejects attempts to submit old multiple code fields', async () => {
     const response = await POST(request({ ...base, referral_code: 'ABCDEF123456', affiliate_code: 'ABCDEF123456', owner_code: 'FEDCBA654321' }));
@@ -160,7 +173,7 @@ describe('isolated programme attribution', () => {
   });
   it('uses the ordinary signup when no codes are present', async () => {
     expect((await POST(request(base))).status).toBe(200);
-    expect(mocks.rpc.mock.calls.some(([name]) => name === 'create_shop_application')).toBe(true);
+    expect(mocks.rpc.mock.calls.some(([name]) => name === 'create_shop_application_with_consent')).toBe(true);
   });
   it('rejects invalid code format before creating a user', async () => {
     expect((await POST(request({ ...base, referral_code: 'bad!' }))).status).toBe(422);

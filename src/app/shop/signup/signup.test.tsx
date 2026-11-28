@@ -50,6 +50,13 @@ describe('name proof in onboarding', () => {
     fireEvent.click(screen.getByRole('button', { name: /Continue/ }));
     fireEvent.click(screen.getByRole('button', { name: /Continue/ }));
     fireEvent.click(screen.getByRole('button', { name: /Continue/ }));
+    const consent = screen.getByRole('checkbox', { name: /I agree to the Terms/i }) as HTMLInputElement;
+    expect(consent.checked).toBe(false);
+    expect((screen.getByRole('button', { name: 'Submit application' }) as HTMLButtonElement).disabled).toBe(true);
+    expect(screen.getByRole('link', { name: 'Terms & Conditions' }).getAttribute('href')).toBe('/terms');
+    expect(screen.getByRole('link', { name: 'Privacy Policy' }).getAttribute('href')).toBe('/privacy');
+    fireEvent.click(consent);
+    expect((screen.getByRole('button', { name: 'Submit application' }) as HTMLButtonElement).disabled).toBe(false);
     fireEvent.click(screen.getByRole('button', { name: 'Submit application' }));
     expect(await screen.findByText(/could not confirm your application.*signing in before submitting again/i)).toBeTruthy();
     expect(screen.queryByText('Application received!')).toBeNull();
