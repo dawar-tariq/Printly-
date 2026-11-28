@@ -9,8 +9,9 @@ import { isGstinFormat, normalizeGstin, publicShopPath } from '@/lib/shop-identi
 import { proofSubmissionError, readProofSubmission, removePhotoProof, uploadPhotoProof } from '@/lib/name-proof';
 
 const attributionInput = z.object({
-  affiliate_code: z.string().regex(/^[A-Z0-9]{12,32}$/).optional(),
-  owner_code: z.string().regex(/^[A-Z0-9]{12,32}$/).optional(),
+  referral_code: z.string().regex(/^[A-Z0-9]{12,32}$/).optional(),
+  affiliate_code: z.never().optional(),
+  owner_code: z.never().optional(),
 });
 
 const SHORT_CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -46,9 +47,9 @@ export async function POST(req: Request) {
   const parsed = shopSignupInput.safeParse(submission.payload);
   if (!parsed.success) return jsonError(422, 'validation', parsed.error.issues[0]?.message ?? 'Invalid input');
   const attribution = attributionInput.safeParse(submission.payload);
-  if (!attribution.success) return jsonError(422, 'invalid_referral_code', 'Check the referral or affiliate code and try again.');
-  const { affiliate_code, owner_code } = attribution.data;
-  const hasAttribution = !!(affiliate_code || owner_code);
+  if (!attribution.success) return jsonError(422, 'invalid_referral_code', 'Check the referral code and try again.');
+  const { referral_code } = attribution.data;
+  const hasAttribution = !!referral_code;
   // The programmes are not launched: never accept codes on the live website.
   if (hasAttribution && process.env.PRINTLY_ISOLATED_TEST !== '1') return jsonError(404, 'programme_unavailable', 'Referral and affiliate programmes are not available yet.');
   const d = parsed.data;
@@ -122,7 +123,7 @@ export async function POST(req: Request) {
     const code = shortCode();
     let result;
     try {
-      result = await admin.rpc(hasAttribution ? 'program_create_shop_application' : 'create_shop_application', {
+      result = await admin.rpc(hasAttribution ? 'program_create_shop_application_single' : 'create_shop_application', {
         p_shop: {
           id: shopId, owner_id: userId, slug: `shop-${code.toLowerCase()}`, short_code: code,
           name: shopName, owner_name: d.owner_name.trim(), address: d.address.trim(), city: d.city.trim(),
@@ -133,7 +134,7 @@ export async function POST(req: Request) {
         p_rates: rates,
         p_inventory: (d.inventory ?? []).map((item) => ({ ...item, name: item.name.trim() })),
         p_photo_path: photoPath,
-        ...(hasAttribution ? { p_affiliate_code: affiliate_code ?? null, p_owner_code: owner_code ?? null } : {}),
+        ...(hasAttribution ? { p_referral_code: referral_code } : {}),
       });
     } catch { return unconfirmedApplication(); }
     const { data: shop, error } = result;
@@ -149,8 +150,8 @@ export async function POST(req: Request) {
     if (error?.message.includes('DUPLICATE_NAME_PROOF_REQUIRED')) {
       return jsonError(409, 'duplicate_name_requires_proof', 'This name is already in use. Add a shop photo or a valid-format GSTIN for review.');
     }
-    if (error?.message.includes('INVALID_AFFILIATE_CODE') || error?.message.includes('INVALID_OWNER_CODE') || error?.message.includes('SELF_REFERRAL')) {
-      return jsonError(422, 'invalid_referral_code', 'A referral or affiliate code is invalid or unavailable. Check it and try again.');
+    if (error?.message.includes('INVALID_REFERRAL_CODE') || error?.message.includes('INVALID_AFFILIATE_CODE') || error?.message.includes('INVALID_OWNER_CODE') || error?.message.includes('SELF_REFERRAL')) {
+      return jsonError(422, 'invalid_referral_code', 'The referral code is invalid or unavailable. Check it and try again.');
     }
     console.error('Shop application failed:', error?.code);
     return jsonError(500, 'signup', 'Could not finish the application. Please try again.');

@@ -73,20 +73,20 @@ describe('name proof in onboarding', () => {
 });
 
 
-describe('test-only programme code fields', () => {
-  it('hides the fields on the live site even if a URL has codes', () => {
+describe('test-only programme code field', () => {
+  it('hides the field on the live site', () => {
     vi.stubEnv('NEXT_PUBLIC_PRINTLY_ISOLATED_TEST', '0');
-    window.history.replaceState({}, '', '/shop/signup?affiliate=ABCDEF123456&referral=FEDCBA654321');
+    window.history.replaceState({}, '', '/shop/signup?referral=ABCDEF123456');
     render(<ShopSignupPage />);
+    expect(screen.queryByLabelText('Referral code')).toBeNull();
+  });
+  it('loads one code from a test signup link', () => {
+    vi.stubEnv('NEXT_PUBLIC_PRINTLY_ISOLATED_TEST', '1');
+    window.history.replaceState({}, '', '/shop/signup?referral=abcdef123456');
+    render(<ShopSignupPage />);
+    expect((screen.getByLabelText('Referral code') as HTMLInputElement).value).toBe('ABCDEF123456');
     expect(screen.queryByLabelText('Affiliate code')).toBeNull();
     expect(screen.queryByLabelText('Shop owner referral code')).toBeNull();
-  });
-  it('loads independent codes from the test signup link without promising active rewards', () => {
-    vi.stubEnv('NEXT_PUBLIC_PRINTLY_ISOLATED_TEST', '1');
-    window.history.replaceState({}, '', '/shop/signup?affiliate=abcdef123456&referral=fedcba654321');
-    render(<ShopSignupPage />);
-    expect((screen.getByLabelText('Affiliate code') as HTMLInputElement).value).toBe('ABCDEF123456');
-    expect((screen.getByLabelText('Shop owner referral code') as HTMLInputElement).value).toBe('FEDCBA654321');
     expect(screen.getByText(/Rewards and payouts are not active/)).toBeTruthy();
   });
 });

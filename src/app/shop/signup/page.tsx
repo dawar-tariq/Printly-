@@ -52,14 +52,12 @@ interface InvRow { name: string; category: string; qty: string; unit: string; lo
 
 export default function ShopSignupPage() {
   const [step, setStep] = useState(0);
-  const [affiliateCode, setAffiliateCode] = useState('');
-  const [ownerCode, setOwnerCode] = useState('');
+  const [referralCode, setReferralCode] = useState('');
   const testProgrammes = process.env.NEXT_PUBLIC_PRINTLY_ISOLATED_TEST === '1';
   useEffect(() => {
     if (!testProgrammes) return;
     const params = new URLSearchParams(window.location.search);
-    setAffiliateCode((params.get('affiliate') ?? '').trim().toUpperCase());
-    setOwnerCode((params.get('referral') ?? '').trim().toUpperCase());
+    setReferralCode((params.get('referral') ?? '').trim().toUpperCase());
   }, [testProgrammes]);
   const [form, setForm] = useState({
     shop_name: '', owner_name: '', email: '', password: '', phone: '', alternate_phone: '',
@@ -147,7 +145,7 @@ export default function ShopSignupPage() {
         registration_number: form.registration_number.trim() || undefined,
         business_hours: { open_time: form.open_time, close_time: form.close_time, weekly_off: form.weekly_off.trim() },
         referral_source: form.referral_source.trim() || undefined,
-        ...(testProgrammes ? { affiliate_code: affiliateCode.trim().toUpperCase() || undefined, owner_code: ownerCode.trim().toUpperCase() || undefined } : {}),
+        ...(testProgrammes ? { referral_code: referralCode.trim().toUpperCase() || undefined } : {}),
         services,
         inventory: inventory
           .filter((i) => i.name.trim())
@@ -239,10 +237,8 @@ export default function ShopSignupPage() {
               {testProgrammes && <div className="sm:col-span-2 rounded-xl border border-orange-200 bg-orange-50 p-4">
                 <p className="text-sm font-bold">Test only: referral attribution</p>
                 <p className="mb-3 text-xs text-neutral-600">Optional test codes. Rewards and payouts are not active.</p>
-                <label className="label" htmlFor="affiliate-code">Affiliate code</label>
-                <input id="affiliate-code" className="input" maxLength={32} value={affiliateCode} onChange={(e) => setAffiliateCode(e.target.value.toUpperCase())} autoComplete="off" />
-                <label className="label mt-3" htmlFor="owner-code">Shop owner referral code</label>
-                <input id="owner-code" className="input" maxLength={32} value={ownerCode} onChange={(e) => setOwnerCode(e.target.value.toUpperCase())} autoComplete="off" />
+                <label className="label" htmlFor="referral-code">Referral code</label>
+                <input id="referral-code" className="input" maxLength={32} value={referralCode} onChange={(e) => setReferralCode(e.target.value.toUpperCase())} autoComplete="off" />
               </div>}
               <div className="sm:col-span-2">
                 <label className="label" htmlFor="shop-name">Shop name *</label>

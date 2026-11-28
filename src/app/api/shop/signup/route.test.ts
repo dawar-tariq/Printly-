@@ -146,31 +146,36 @@ describe('isolated programme attribution', () => {
   const previous = process.env.PRINTLY_ISOLATED_TEST;
   beforeEach(() => { process.env.PRINTLY_ISOLATED_TEST = '1'; });
   afterEach(() => { if (previous === undefined) delete process.env.PRINTLY_ISOLATED_TEST; else process.env.PRINTLY_ISOLATED_TEST = previous; });
-  it('passes both codes to the transactional signup wrapper', async () => {
-    const response = await POST(request({ ...base, affiliate_code: 'ABCDEF123456', owner_code: 'FEDCBA654321' }));
+  it('passes one code to the transactional signup wrapper', async () => {
+    const response = await POST(request({ ...base, referral_code: 'ABCDEF123456' }));
     expect(response.status).toBe(200);
-    const call = mocks.rpc.mock.calls.find(([name]) => name === 'program_create_shop_application');
-    expect(call?.[1]).toMatchObject({ p_affiliate_code: 'ABCDEF123456', p_owner_code: 'FEDCBA654321' });
+    const call = mocks.rpc.mock.calls.find(([name]) => name === 'program_create_shop_application_single');
+    expect(call?.[1]).toMatchObject({ p_referral_code: 'ABCDEF123456' });
     expect(mocks.rpc.mock.calls.some(([name]) => name === 'create_shop_application')).toBe(false);
+  });
+  it('rejects attempts to submit old multiple code fields', async () => {
+    const response = await POST(request({ ...base, referral_code: 'ABCDEF123456', affiliate_code: 'ABCDEF123456', owner_code: 'FEDCBA654321' }));
+    expect(response.status).toBe(422);
+    expect(mocks.createUser).not.toHaveBeenCalled();
   });
   it('uses the ordinary signup when no codes are present', async () => {
     expect((await POST(request(base))).status).toBe(200);
     expect(mocks.rpc.mock.calls.some(([name]) => name === 'create_shop_application')).toBe(true);
   });
   it('rejects invalid code format before creating a user', async () => {
-    expect((await POST(request({ ...base, affiliate_code: 'bad!' }))).status).toBe(422);
+    expect((await POST(request({ ...base, referral_code: 'bad!' }))).status).toBe(422);
     expect(mocks.createUser).not.toHaveBeenCalled();
   });
   it('rejects programmes outside isolated test mode', async () => {
     delete process.env.PRINTLY_ISOLATED_TEST;
-    expect((await POST(request({ ...base, owner_code: 'FEDCBA654321' }))).status).toBe(404);
+    expect((await POST(request({ ...base, referral_code: 'FEDCBA654321' }))).status).toBe(404);
     expect(mocks.createUser).not.toHaveBeenCalled();
   });
   it('reports a definitively rejected code and cleans the new account', async () => {
     mocks.rpc.mockImplementation(async (name: string) => name === 'shop_name_exists'
       ? { data: false, error: null }
-      : { data: null, error: { code: 'P0001', message: 'INVALID_OWNER_CODE' } });
-    const response = await POST(request({ ...base, owner_code: 'FEDCBA654321' }));
+      : { data: null, error: { code: 'P0001', message: 'INVALID_REFERRAL_CODE' } });
+    const response = await POST(request({ ...base, referral_code: 'FEDCBA654321' }));
     expect(response.status).toBe(422);
     expect((await response.json()).error.code).toBe('invalid_referral_code');
     expect(mocks.deleteUser).toHaveBeenCalledOnce();
@@ -180,7 +185,7 @@ describe('isolated programme attribution', () => {
       if (name === 'shop_name_exists') return { data: false, error: null };
       throw new Error('network');
     });
-    const response = await POST(request({ ...base, affiliate_code: 'ABCDEF123456' }));
+    const response = await POST(request({ ...base, referral_code: 'ABCDEF123456' }));
     expect(response.status).toBe(503);
     expect(mocks.deleteUser).not.toHaveBeenCalled();
   });
