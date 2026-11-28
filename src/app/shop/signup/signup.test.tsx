@@ -5,7 +5,7 @@ import React from 'react';
 vi.mock('next/link', () => ({ default: ({ href, children, ...props }: React.AnchorHTMLAttributes<HTMLAnchorElement>) => <a href={href} {...props}>{children}</a> }));
 import ShopSignupPage from './page';
 
-afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
+afterEach(() => { cleanup(); vi.unstubAllGlobals(); vi.unstubAllEnvs(); window.history.replaceState({}, '', '/'); });
 
 function fillRequired() {
   fireEvent.change(screen.getByPlaceholderText('Owner / manager name'), { target: { value: 'Asha Khan' } });
@@ -69,5 +69,24 @@ describe('name proof in onboarding', () => {
     expect(next.disabled).toBe(true);
     fireEvent.change(screen.getByPlaceholderText('01ABCDE1234F1Z5'), { target: { value: '01ABCDE1234F1Z5' } });
     expect(next.disabled).toBe(false);
+  });
+});
+
+
+describe('test-only programme code fields', () => {
+  it('hides the fields on the live site even if a URL has codes', () => {
+    vi.stubEnv('NEXT_PUBLIC_PRINTLY_ISOLATED_TEST', '0');
+    window.history.replaceState({}, '', '/shop/signup?affiliate=ABCDEF123456&referral=FEDCBA654321');
+    render(<ShopSignupPage />);
+    expect(screen.queryByLabelText('Affiliate code')).toBeNull();
+    expect(screen.queryByLabelText('Shop owner referral code')).toBeNull();
+  });
+  it('loads independent codes from the test signup link without promising active rewards', () => {
+    vi.stubEnv('NEXT_PUBLIC_PRINTLY_ISOLATED_TEST', '1');
+    window.history.replaceState({}, '', '/shop/signup?affiliate=abcdef123456&referral=fedcba654321');
+    render(<ShopSignupPage />);
+    expect((screen.getByLabelText('Affiliate code') as HTMLInputElement).value).toBe('ABCDEF123456');
+    expect((screen.getByLabelText('Shop owner referral code') as HTMLInputElement).value).toBe('FEDCBA654321');
+    expect(screen.getByText(/Rewards and payouts are not active/)).toBeTruthy();
   });
 });
