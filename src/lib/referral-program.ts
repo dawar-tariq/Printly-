@@ -24,8 +24,8 @@ export function referralProgress(referrals: ReadonlyArray<{ shopId: string; appr
   };
 }
 
-/** 10% of an approved first subscription payment, rounded down to whole paise. */
+/** 10% of the first approved subscription, rounded down. A free first subscription counts and earns zero. */
 export function firstPaymentBonusPaise(amountPaise: number): number {
-  if (!Number.isSafeInteger(amountPaise) || amountPaise <= 0) throw new RangeError('Amount must be a positive whole number of paise');
+  if (!Number.isSafeInteger(amountPaise) || amountPaise < 0) throw new RangeError('Amount must be a non-negative whole number of paise');
   return Math.floor(amountPaise / 10);
 }

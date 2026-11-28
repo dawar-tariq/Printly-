@@ -13,6 +13,7 @@ describe('referral programme rules', () => {
   });
   it('calculates first-payment commission in whole paise', () => {
     expect(firstPaymentBonusPaise(999)).toBe(99);
-    for (const invalid of [0, -1, 1.5, NaN, Infinity, Number.MAX_SAFE_INTEGER + 1]) expect(() => firstPaymentBonusPaise(invalid)).toThrow(RangeError);
+    expect(firstPaymentBonusPaise(0)).toBe(0);
+    for (const invalid of [-1, 1.5, NaN, Infinity, Number.MAX_SAFE_INTEGER + 1]) expect(() => firstPaymentBonusPaise(invalid)).toThrow(RangeError);
   });
 });
