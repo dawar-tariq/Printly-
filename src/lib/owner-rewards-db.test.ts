@@ -23,7 +23,7 @@ async function addReferral(loggedIn=true,approved=true) {
   return r;
 }
 const reconcile=()=>q('select public.program_reconcile_owner_referrer($1) as result',[ref]);
-beforeEach(async()=>{db=new PGlite();await db.exec(schema);await q("insert into public.shops values($1,gen_random_uuid(),'approved')",[ref]);await q('insert into public.program_owner_codes values($1)',[ref]);await db.exec(readFileSync('supabase/migrations/0042_owner_rewards_qa.sql','utf8'));await db.exec(readFileSync('supabase/migrations/0043_program_monthly_report_qa.sql','utf8'));});
+beforeEach(async()=>{db=new PGlite();await db.exec(schema);await q("insert into public.shops values($1,gen_random_uuid(),'approved')",[ref]);await q('insert into public.program_owner_codes values($1)',[ref]);await db.exec(readFileSync('supabase/migrations/0042_owner_rewards_qa.sql','utf8'));await db.exec(readFileSync('supabase/migrations/0043_program_monthly_report_qa.sql','utf8'));await db.exec(readFileSync('supabase/migrations/0045_owner_reconciliation_queue_qa.sql','utf8'));});
 afterEach(async()=>db.close());
 describe('owner referral reward database prototype',()=>{
   it('qualifies only approved shops whose owner signed in, irrespective of event order',async()=>{
@@ -80,6 +80,33 @@ describe('owner referral reward database prototype',()=>{
     await expect(q("select public.program_monthly_earnings($1,'2026-02-02',0)",[admin])).rejects.toThrow(/INVALID_REPORT_PERIOD/);
     const result=(await q("select public.program_monthly_earnings($1,'2026-02-01',0) as result",[admin])).rows[0].result as {records:Array<{earned_paise:number,recipient_id:string}>};
     expect(result.records).toHaveLength(1); expect(Number(result.records[0].earned_paise)).toBe(2000); expect(result.records[0].recipient_id).toBe(affiliate);
+  });
+  it('processes owner rewards in bounded, rotating batches without duplicate grants',async()=>{
+    const other='bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
+    await q("insert into public.shops values($1,gen_random_uuid(),'approved')",[other]);
+    await q('insert into public.program_owner_codes values($1)',[other]);
+    for(let i=0;i<10;i++) await addReferral();
+    const first=(await q('select public.program_reconcile_owner_batch(1) as result')).rows[0].result as {succeeded:number,failed:number};
+    expect(first).toEqual({succeeded:1,failed:0});
+    expect((await q('select milestone from public.program_owner_milestone_grants')).rows).toEqual([{milestone:10}]);
+    const next=(await q('select public.program_reconcile_owner_batch(1) as result')).rows[0].result as {succeeded:number}; expect(next.succeeded).toBe(1);
+    expect(Number((await q('select count(*) as count from public.program_owner_reconcile_queue where last_succeeded_at is not null')).rows[0].count)).toBe(2);
+    await q('select public.program_reconcile_owner_batch(2)');
+    expect((await q('select milestone from public.program_owner_milestone_grants')).rows).toHaveLength(1);
+    await expect(q('select public.program_reconcile_owner_batch(51)')).rejects.toThrow(/INVALID_BATCH_SIZE/);
+    const privileges=(await q("select has_function_privilege('authenticated','public.program_reconcile_owner_batch(integer)','execute') as can_run,has_table_privilege('authenticated','public.program_owner_reconcile_queue','select') as can_read")).rows[0]; expect(privileges).toEqual({can_run:false,can_read:false});
+  });
+  it('isolates a failed referrer and retries after the cause is repaired',async()=>{
+    const other='bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
+    await q("insert into public.shops values($1,gen_random_uuid(),'approved')",[other]); await q('insert into public.program_owner_codes values($1)',[other]);
+    await db.exec(`create function public.fail_one() returns trigger language plpgsql as $$ begin if new.referring_shop_id='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa' then raise exception 'simulated' using errcode='P0001'; end if; return new; end $$; create trigger fail_one before insert on public.program_owner_qualifications for each row execute function public.fail_one();`);
+    await addReferral();
+    expect((await q('select public.program_reconcile_owner_batch(2) as result')).rows[0].result).toEqual({succeeded:1,failed:1});
+    expect((await q('select last_error_code from public.program_owner_reconcile_queue where referring_shop_id=$1',[ref])).rows[0].last_error_code).toBe('P0001');
+    await db.exec('drop trigger fail_one on public.program_owner_qualifications');
+    expect((await q('select public.program_reconcile_owner_batch(2) as result')).rows[0].result).toEqual({succeeded:2,failed:0});
+    expect((await q('select last_error_code from public.program_owner_reconcile_queue where referring_shop_id=$1',[ref])).rows[0].last_error_code).toBeNull();
+    expect((await q('select * from public.program_owner_qualifications')).rows).toHaveLength(1);
   });
   it('does not expose reconciliation or ledger data to ordinary clients',async()=>{
     const r=(await q("select has_function_privilege('authenticated','public.program_reconcile_owner_referrer(uuid)','execute') as rpc,has_table_privilege('authenticated','public.program_owner_commissions','select') as ledger")).rows[0];expect(r).toEqual({rpc:false,ledger:false});
