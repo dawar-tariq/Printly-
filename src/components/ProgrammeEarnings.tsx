@@ -1,0 +1,32 @@
+'use client';
+import { useEffect, useState } from 'react';
+import { CalendarDays, IndianRupee, ShieldCheck } from 'lucide-react';
+import styles from './ProgrammeEarnings.module.css';
+
+type RecordRow = { kind: 'affiliate' | 'owner'; recipient_id: string; recipient_email: string | null; referring_shop_id: string | null; earnings_count: number; earned_paise: number };
+type Report = { records: RecordRow[]; hasMore: boolean; offset: number };
+const currentMonth = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata', year: 'numeric', month: '2-digit' }).format(new Date());
+const money = (paise: number) => new Intl.NumberFormat('en-IN', { style:'currency', currency:'INR' }).format(paise / 100);
+export function ProgrammeEarnings() {
+  const [month, setMonth] = useState(currentMonth);
+  const [offset, setOffset] = useState(0);
+  const [report, setReport] = useState<Report | null>(null);
+  const [error, setError] = useState(false);
+  useEffect(() => {
+    const controller = new AbortController();
+    setReport(null); setError(false);
+    fetch(`/api/admin/programme-earnings?month=${encodeURIComponent(month)}&offset=${offset}`, { cache:'no-store', signal: controller.signal })
+      .then(async r => { if (!r.ok) throw new Error('unavailable'); return r.json(); })
+      .then(setReport).catch(() => { if (!controller.signal.aborted) setError(true); });
+    return () => controller.abort();
+  }, [month, offset]);
+  return <div className={styles.page}>
+    <div className={styles.banner}>ISOLATED TEST SITE <span>·</span> Real test ledger data, not live earnings</div>
+    <header className={styles.header}><div><p className={styles.eyebrow}>PROGRAMME MANAGEMENT</p><h1>Rewards, made clear.</h1><p>Review affiliate and shop-owner earnings together. Payments are made manually outside Printly.</p></div><div className={styles.icon}><IndianRupee size={25}/></div></header>
+    <div className={styles.cards}><div><span>Affiliate commission</span><strong>30%</strong><p>Each approved subscription, including renewals.</p></div><div><span>Owner bonus</span><strong>10%</strong><p>First approved payment after the 15-shop milestone.</p></div><div><span>Owner milestones</span><strong>10 / 20</strong><p>Six months at each milestone, 12 months total.</p></div></div>
+    <section className={styles.report}><div className={styles.reportHead}><div><p className={styles.eyebrow}>MONTHLY REVIEW</p><h2>Recorded earnings</h2><p>Grouped by when earnings were recorded, in India time. Retroactive owner bonuses appear in the month they are booked.</p></div><label><CalendarDays size={17}/><span className="sr-only">Report month</span><input aria-label="Report month" type="month" min="2020-01" max="2099-12" value={month} onChange={e => { if (e.target.value) { setMonth(e.target.value); setOffset(0); } }}/></label></div>
+      {error ? <p className={styles.message} role="alert">Could not load the report. Please refresh and try again.</p> : !report ? <p className={styles.message}>Loading earnings…</p> : report.records.length === 0 ? <p className={styles.message}>No earnings recorded for this month on the test site.</p> : <div className={styles.tableWrap}><table><thead><tr><th>Recipient</th><th>Programme</th><th>Entries</th><th>Earned</th></tr></thead><tbody>{report.records.map(r => <tr key={`${r.kind}-${r.recipient_id}-${r.referring_shop_id ?? ''}`}><td><strong>{r.recipient_email ?? 'Email unavailable'}</strong>{r.referring_shop_id && <small>Shop {r.referring_shop_id}</small>}</td><td><span className={styles.pill}>{r.kind === 'affiliate' ? 'Affiliate' : 'Shop owner'}</span></td><td>{r.earnings_count}</td><td><strong>{money(r.earned_paise)}</strong></td></tr>)}</tbody></table></div>}
+      {report && (offset > 0 || report.hasMore) && <div className={styles.paging}><button disabled={offset === 0} onClick={() => setOffset(Math.max(0, offset-100))}>Previous</button><span>Page {Math.floor(offset/100)+1}</span><button disabled={!report.hasMore} onClick={() => setOffset(offset+100)}>Next</button></div>}
+    </section><aside className={styles.note}><ShieldCheck size={20}/><p><strong>Manual payment, no payout workflow.</strong> This report does not initiate, record or confirm payments. Test owner rewards need reconciliation and validation before launch; amounts here must not be used for real payments.</p></aside>
+  </div>;
+}
