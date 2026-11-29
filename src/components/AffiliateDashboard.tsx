@@ -2,6 +2,7 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { Logo } from '@/components/Logo';
+import { AffiliatePaymentDetails } from './AffiliatePaymentDetails';
 import { BadgeIndianRupee, CircleDollarSign, Users, Wallet } from 'lucide-react';
 import styles from './AffiliateDashboardPreview.module.css';
 
@@ -30,7 +31,7 @@ export function AffiliateDashboard() {
           <article><span><BadgeIndianRupee size={17}/> Paid to you</span><strong>{money(data.paidPaise)}</strong><small>Recorded test payouts</small></article>
         </section>
         <div className={styles.grid}><section className={styles.card}><div className={styles.cardTitle}><div><p className={styles.eyebrow}>SHARE & GROW</p><h2>Your test referral link</h2></div></div><p>Test links work only with test shop applications and do not create live rewards.</p><div className={styles.placeholder}>{data.url}</div><small>Code: {data.code}</small></section>
-        <section className={styles.card}><p className={styles.eyebrow}>GETTING PAID</p><h2>Manual payouts</h2><p>Bank and UPI details and real payout requests are not available yet. No funds move on the test site.</p></section></div>
+        <AffiliatePaymentDetails/></div>
       </>}
       <div className={styles.bottom}><Link href="/affiliate">Back to affiliate programme</Link><span>Test data only</span></div>
     </main>

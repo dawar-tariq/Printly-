@@ -6,7 +6,7 @@ import { GET } from './route';
 const old=process.env.PRINTLY_ISOLATED_TEST;
 const id='05a74b20-10d2-4914-80b7-34ada3911f4b';
 const req=(query=`kind=affiliate&recipient=${id}&month=2026-11`)=>new Request(`https://example.test/api/admin/programme-earnings/detail?${query}`);
-beforeEach(()=>{process.env.PRINTLY_ISOLATED_TEST='1';state.session={user:{id:'admin-session'},profile:{role:'admin'}};state.rpc.mockReset().mockResolvedValue({data:{offset:0,profile:{email:'demo@example.test',code:'ABC123',status:'active',referred_shops:1},entries:[{purchase_id:id,shop_name:'Test',term:'monthly',payment_paise:100000,commission_paise:30000,rate_percent:30,recorded_at:'2026-11-01T00:00:00Z'}]}})});
+beforeEach(()=>{process.env.PRINTLY_ISOLATED_TEST='1';state.session={user:{id:'admin-session'},profile:{role:'admin'}};state.rpc.mockReset().mockImplementation(async (name:string)=>name==='program_admin_affiliate_payment_details'?{data:null,error:null}:{data:{offset:0,profile:{email:'demo@example.test',code:'ABC123',status:'active',referred_shops:1},entries:[{purchase_id:id,shop_name:'Test',term:'monthly',payment_paise:100000,commission_paise:30000,rate_percent:30,recorded_at:'2026-11-01T00:00:00Z'}]}})});
 afterEach(()=>{if(old===undefined)delete process.env.PRINTLY_ISOLATED_TEST;else process.env.PRINTLY_ISOLATED_TEST=old});
 describe('recipient details',()=>{
  it('gates production and non-admin access',async()=>{delete process.env.PRINTLY_ISOLATED_TEST;expect((await GET(req())).status).toBe(404);process.env.PRINTLY_ISOLATED_TEST='1';state.session.profile.role='owner';expect((await GET(req())).status).toBe(403);expect(state.rpc).not.toHaveBeenCalled()});

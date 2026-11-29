@@ -10,7 +10,15 @@ export async function GET(req: Request) {
   try {
     const { data, error } = await createAdminSupabase().rpc('program_recipient_monthly_detail', { p_actor:session.user.id,p_kind:kind,p_recipient:recipient,p_referring_shop:shop,p_month:`${month}-01`,p_offset:Number(raw) });
     if (error?.message?.includes('RECIPIENT_NOT_FOUND')) return jsonError(404, 'not_found', 'Recipient not found.');
-    if (!error && data?.profile && Number.isSafeInteger(data.profile.referred_shops) && Array.isArray(data.entries) && data.entries.length<=51 && data.offset===Number(raw) && data.entries.every((e: any) => typeof e.purchase_id==='string' && typeof e.shop_name==='string' && typeof e.term==='string' && typeof e.recorded_at==='string' && [10,30].includes(e.rate_percent) && Number.isSafeInteger(e.payment_paise) && e.payment_paise>=0 && Number.isSafeInteger(e.commission_paise) && e.commission_paise>=0)) return jsonOk({profile:data.profile,entries:data.entries.slice(0,50),hasMore:data.entries.length>50,offset:Number(raw)}, {headers:{'Cache-Control':'private, no-store'}});
+    if (!error && data?.profile && Number.isSafeInteger(data.profile.referred_shops) && Array.isArray(data.entries) && data.entries.length<=51 && data.offset===Number(raw) && data.entries.every((e: any) => typeof e.purchase_id==='string' && typeof e.shop_name==='string' && typeof e.term==='string' && typeof e.recorded_at==='string' && [10,30].includes(e.rate_percent) && Number.isSafeInteger(e.payment_paise) && e.payment_paise>=0 && Number.isSafeInteger(e.commission_paise) && e.commission_paise>=0)) {
+      let paymentDetails = null;
+      if (kind==='affiliate') {
+        const payment = await createAdminSupabase().rpc('program_admin_affiliate_payment_details', {p_actor:session.user.id,p_affiliate:recipient});
+        if (payment.error || (payment.data !== null && (typeof payment.data?.account_name !== 'string' || typeof payment.data?.upi_id !== 'string' || typeof payment.data?.updated_at !== 'string'))) return jsonError(503,'unavailable','Could not load recipient details.');
+        paymentDetails = payment.data;
+      }
+      return jsonOk({profile:data.profile,entries:data.entries.slice(0,50),hasMore:data.entries.length>50,offset:Number(raw),paymentDetails}, {headers:{'Cache-Control':'private, no-store'}});
+    }
   } catch { /* Fail closed, no sample values. */ }
   return jsonError(503, 'unavailable', 'Could not load recipient details.');
 }
