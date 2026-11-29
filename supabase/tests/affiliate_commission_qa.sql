@@ -1,7 +1,7 @@
 -- Isolated QA only. Synthetic data and all rewards/payouts roll back.
 begin;
 do $$
-declare admin_id uuid:=gen_random_uuid(); owner_id uuid:=gen_random_uuid(); affiliate_id uuid:=gen_random_uuid(); shop_id uuid:=gen_random_uuid(); p1 uuid:=gen_random_uuid(); p2 uuid:=gen_random_uuid(); p3 uuid:=gen_random_uuid(); promo uuid:=gen_random_uuid(); req uuid:=gen_random_uuid(); r1 jsonb; r2 jsonb; prefix text:=upper(translate(substr(replace(gen_random_uuid()::text,'-',''),1,7),'01','ZY')); rev constant text:='12e8420b25feb09e0cbe132260372b517562b69b:eedb6f134a7743712cf7c6e2102e00215aec5cb4';
+declare admin_id uuid:=gen_random_uuid(); owner_id uuid:=gen_random_uuid(); affiliate_id uuid:=gen_random_uuid(); shop_id uuid:=gen_random_uuid(); p1 uuid:=gen_random_uuid(); p2 uuid:=gen_random_uuid(); p3 uuid:=gen_random_uuid(); promo uuid:=gen_random_uuid(); req uuid:=gen_random_uuid(); r1 jsonb; r2 jsonb; summary jsonb; prefix text:=upper(translate(substr(replace(gen_random_uuid()::text,'-',''),1,7),'01','ZY')); rev constant text:='12e8420b25feb09e0cbe132260372b517562b69b:eedb6f134a7743712cf7c6e2102e00215aec5cb4';
 begin
   insert into auth.users(id,aud,role,email,email_confirmed_at,raw_app_meta_data,raw_user_meta_data,created_at,updated_at)
   values(admin_id,'authenticated','authenticated',admin_id::text||'@example.test',now(),'{}','{}',now(),now()),
@@ -26,6 +26,9 @@ begin
   r1:=public.program_record_affiliate_payout(admin_id,affiliate_id,5000,'bank','QA-TEST-001','',req);
   r2:=public.program_record_affiliate_payout(admin_id,affiliate_id,5000,'bank','QA-TEST-001','',req);
   if r1<>r2 or (select count(*) from public.program_affiliate_payouts where affiliate_user_id=affiliate_id)<>1 then raise exception 'payout retry duplicated'; end if;
+  summary:=public.program_affiliate_test_summary(affiliate_id);
+  if (summary->>'referred_shops')::int<>1 or (summary->>'earned_paise')::int<>9000 or (summary->>'paid_paise')::int<>5000 then raise exception 'summary mismatch %',summary; end if;
+  if has_function_privilege('authenticated','public.program_affiliate_test_summary(uuid)','execute') then raise exception 'unsafe summary privilege'; end if;
   begin update public.subscription_purchases set amount_paise=1 where id=p1; raise exception 'approved amount changed'; exception when sqlstate 'P0001' then if sqlerrm<>'APPROVED_PURCHASE_IMMUTABLE' then raise; end if; end;
   if has_table_privilege('authenticated','public.program_affiliate_commissions','SELECT') or has_table_privilege('service_role','public.program_affiliate_payouts','INSERT') then raise exception 'unsafe privileges'; end if;
 end $$;
