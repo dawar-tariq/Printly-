@@ -81,6 +81,7 @@ function OrderWizardForShop({ slug }: { slug: string }) {
   const router = useRouter();
   const [shopData, setShopData] = useState<ShopPublic | null>(null);
   const [step, setStep] = useState<Step>('service');
+  const photoFileRates = useRef<Record<string, PhotoRate>>({});
   const [photoRate, setPhotoRate] = useState<PhotoRate | null>(null);
   const [photoTotal, setPhotoTotal] = useState(0);
   const [photoPreview, setPhotoPreview] = useState('');
@@ -403,7 +404,7 @@ function OrderWizardForShop({ slug }: { slug: string }) {
     if (!service) return [];
     const ready = files.filter((f) => f.state === 'ready');
     const items: Array<Record<string, unknown>> = [];
-    if (service === 'photo') return photoRate ? ready.map(f => ({file_id:f.id, service:'print', paper_size:photoRate.paper_size, color:photoRate.color, sides:'single', paper_gsm:photoRate.paper_gsm, option:photoRate.option, copies:1, pages:1})) : [];
+    if (service === 'photo') return photoRate ? ready.map(f => {const rate=photoFileRates.current[f.id];if(!rate)throw new Error('Photo sheet settings missing. Please recreate your sheets.');return {file_id:f.id, service:'print', paper_size:rate.paper_size, color:rate.color, sides:'single', paper_gsm:rate.paper_gsm, option:rate.option, copies:1, pages:1};}) : [];
     for (const f of ready) {
       const pages = f.page_count ?? 1;
       if (service === 'bind') {
@@ -660,10 +661,11 @@ function OrderWizardForShop({ slug }: { slug: string }) {
             for (const {file,rate} of sheets) {
               const fileId = await uploadOne(file);
               if (!fileId || !draft.current.id) throw new Error('Could not upload the photo sheet. Please retry.');
+              photoFileRates.current[fileId]=rate;
               items.push({file_id:fileId,service:'print',paper_size:rate.paper_size,color:rate.color,sides:'single',paper_gsm:rate.paper_gsm,option:rate.option,copies:1,pages:1});
             }
             const response = await fetch(`/api/orders/${draft.current.id}/items`, {method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({items})});
-            if (!response.ok) { const data = await response.json().catch(()=>({})); throw new Error(data?.error?.message ?? 'Could not save the selected photo pack.'); }
+            if (!response.ok) { const data = await response.json().catch(()=>({})); throw new Error(data?.error?.message ?? 'Could not save the selected photos.'); }
             setPhotoTotal(sheets.reduce((sum,sheet)=>sum+(parsePhotoOption(sheet.rate.option)?.count??0),0));setPhotoRate(sheets[0].rate);setPhotoPreview(URL.createObjectURL(sheets[0].file));setStep('checkout');
           } finally { setBusy(false); }
         }} /></div>}
