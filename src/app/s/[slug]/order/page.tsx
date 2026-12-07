@@ -1,5 +1,4 @@
 'use client';
-import { CustomerRazorpayTestCheckout } from '@/components/CustomerRazorpayTestCheckout';
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
@@ -28,7 +27,7 @@ import { useRememberedCustomerContact } from '@/lib/use-remembered-customer-cont
 import type { Quote } from '@/lib/pricing';
 
 type Service = 'print' | 'photocopy' | 'scan' | 'bind' | 'laminate';
-type Step = 'service' | 'files' | 'options' | 'checkout' | 'recovery' | 'upi' | 'razorpay';
+type Step = 'service' | 'files' | 'options' | 'checkout' | 'recovery' | 'upi';
 
 interface UploadedFile {
   id: string;
@@ -114,7 +113,6 @@ function OrderWizardForShop({ slug }: { slug: string }) {
 
   // upi screen
   const [upi, setUpi] = useState<UpiData | null>(null);
-  const [gatewayAmount, setGatewayAmount] = useState(0);
   const [recoveredUpi, setRecoveredUpi] = useState(false);
   const [qrDataUrl, setQrDataUrl] = useState<string | null>(null);
   const [qrBrandInside, setQrBrandInside] = useState(true);
@@ -478,7 +476,6 @@ function OrderWizardForShop({ slug }: { slug: string }) {
       const data = await response.json().catch(() => ({}));
       if (!response.ok) { setBanner(data?.error?.message ?? 'Could not check the previous checkout. Please retry.'); return; }
       if (data.mode === 'placed') { router.push(`/track/${savedCheckout.order_id}`); return; }
-      if (data.mode === 'razorpay_test') { setOrderId(savedCheckout.order_id); setGatewayAmount(data.total_paise); setStep('razorpay'); return; }
       if (data.mode !== 'upi' || typeof data.link !== 'string') throw new Error('Invalid recovery response');
       setOrderId(savedCheckout.order_id);
       await showUpi(data as UpiData, true);
@@ -524,7 +521,6 @@ function OrderWizardForShop({ slug }: { slug: string }) {
         router.push(`/track/${orderId}`);
         return;
       }
-      if (data.mode === 'razorpay_test') { setGatewayAmount(data.total_paise); setStep('razorpay'); return; }
       if (data.mode !== 'upi' || typeof data.link !== 'string') throw new Error('Invalid checkout response');
       await showUpi(data as UpiData, retryingUnconfirmed);
     } catch {
@@ -549,7 +545,7 @@ function OrderWizardForShop({ slug }: { slug: string }) {
   }, [orderId, utr, router]);
 
   /* ---------- render ---------- */
-  const stepIndex = { service: 0, files: 1, options: 2, checkout: 3, recovery: 3, upi: 4, razorpay: 4 }[step];
+  const stepIndex = { service: 0, files: 1, options: 2, checkout: 3, recovery: 3, upi: 4 }[step];
   const shopName = shopData?.shop.name ?? '…';
   const contactMessage = contactStatus && ({
     saved: t.rememberSaved, incomplete: t.rememberIncomplete, unavailable: t.rememberUnavailable,
@@ -560,7 +556,7 @@ function OrderWizardForShop({ slug }: { slug: string }) {
     <div lang={language} dir={language === 'ur' ? 'rtl' : 'ltr'} className="min-h-screen bg-[radial-gradient(1200px_600px_at_50%_-10%,#ffedd5,transparent)]">
       <header className="max-w-lg mx-auto px-4 h-14 flex items-center justify-between gap-3 no-print">
         <div className="flex min-w-0 items-center gap-1">
-          {step !== 'service' && step !== 'recovery' && <button disabled={busy || (step === 'checkout' && recoveryPossible)} aria-label="Go back" onClick={() => { const prev: Record<Step, Step | null> = { service: null, files: 'service', options: 'files', checkout: 'options', recovery: null, upi: null, razorpay: null }; const p = prev[step]; if (p) setStep(p); }} className="p-2 -ml-2 text-neutral-500 disabled:opacity-40"><ChevronLeft size={22} /></button>}
+          {step !== 'service' && step !== 'recovery' && <button disabled={busy || (step === 'checkout' && recoveryPossible)} aria-label="Go back" onClick={() => { const prev: Record<Step, Step | null> = { service: null, files: 'service', options: 'files', checkout: 'options', recovery: null, upi: null }; const p = prev[step]; if (p) setStep(p); }} className="p-2 -ml-2 text-neutral-500 disabled:opacity-40"><ChevronLeft size={22} /></button>}
           <Logo />
         </div>
         <span className="min-w-0 flex-1 text-xs font-semibold text-neutral-500 truncate">{shopName}</span><CustomerLanguagePicker language={language} onChange={setLanguage} />
@@ -882,20 +878,18 @@ function OrderWizardForShop({ slug }: { slug: string }) {
             <div className="grid grid-cols-2 gap-2 mt-3">
               {(['upi', 'cod'] as const).map((m) => (
                 <button key={m} disabled={busy || recoveryPossible} onClick={() => setMethod(m)} className={cn('h-12 rounded-xl border-2 font-bold text-sm flex items-center justify-center gap-2 disabled:opacity-60', method === m ? 'border-orange-600 bg-orange-50 text-orange-900' : 'border-neutral-200 bg-white')}>
-                  {m === 'upi' ? <><Wallet size={16} /> {isolatedTest ? 'Razorpay test' : t.upi}</> : <><Banknote size={16} /> {t.cash}</>}
+                  {m === 'upi' ? <><Wallet size={16} /> {isolatedTest ? 'UPI simulation' : t.upi}</> : <><Banknote size={16} /> {t.cash}</>}
                 </button>
               ))}
             </div>
 
             {recoveryPossible && <p className="mt-3 text-xs text-amber-900">The last checkout may have started. Retry the same details below; if you already paid, contact the shop before paying again. {!recoverySaved && 'Keep this tab open: this browser could not save a recovery reference for reload.'}</p>}
             <button disabled={busy || quoteLoading || !quote || (!shopData?.accepting_orders && !recoveryPossible)} onClick={submitPayment} className="btn btn-primary w-full py-4 text-lg mt-4">
-              {busy ? <Loader2 size={20} className="animate-spin" /> : recoveryPossible ? 'Retry checkout safely' : method === 'upi' ? isolatedTest ? 'Continue to test checkout' : t.proceedPay : t.placeCash}
+              {busy ? <Loader2 size={20} className="animate-spin" /> : recoveryPossible ? 'Retry checkout safely' : method === 'upi' ? isolatedTest ? 'Continue to simulated payment' : t.proceedPay : t.placeCash}
             </button>
             <p className="mt-2 text-center text-[11px] text-neutral-400 flex items-center justify-center gap-1"><ShieldCheck size={12} /> {isolatedTest ? 'Test only: do not send money.' : t.directPayment}</p>
           </section>
         )}
-
-        {step === 'razorpay' && orderId && gatewayAmount > 0 && <CustomerRazorpayTestCheckout orderId={orderId} amountPaise={gatewayAmount} />}
 
         {/* STEP 5 — UPI gateway-styled screen */}
         {step === 'upi' && upi && (
