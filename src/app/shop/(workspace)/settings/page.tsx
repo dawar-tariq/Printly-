@@ -8,6 +8,7 @@ import {
 import { cn } from '@/lib/utils';
 import styles from './settings.module.css';
 import { publicShopPath } from '@/lib/shop-identity';
+import { PhotoPackRates } from '@/components/PhotoPackRates';
 import { AccountPassword } from '@/components/AccountPassword';
 import { useRouter } from 'next/navigation';
 
@@ -151,6 +152,7 @@ export default function ShopSettingsPage() {
   const grouped = useMemo(() => {
     const g = new Map<string, EditableRateRow[]>();
     for (const r of rows) {
+      if (r.option?.startsWith('photo:')) continue;
       const arr = g.get(r.service) ?? [];
       arr.push(r);
       g.set(r.service, arr);
@@ -297,6 +299,7 @@ export default function ShopSettingsPage() {
           <p className="mt-1">Changing a unit changes the charge, so review its price before saving. Existing rates stay as they are until you edit them. Legacy “sheet” rates for print, photocopy and scan are still charged per document page.</p>
         </div>
 
+        <PhotoPackRates rows={rows} disabled={saving} onAdd={row => { const editorId = nextRowId.current++; setRows(rs => [...rs, { ...row, editorId }]); setDirty(true); }} onRemove={index => removeRow(rows[index].editorId)} />
         {['print', 'photocopy', 'scan', 'bind', 'laminate'].map((service) => {
           const list = grouped.get(service) ?? [];
           if (list.length === 0) return null;

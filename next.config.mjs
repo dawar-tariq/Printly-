@@ -18,7 +18,7 @@ const contentSecurityPolicy = [
   "object-src 'none'",
   "form-action 'self'",
   "frame-ancestors 'none'",
-  "script-src 'self' 'unsafe-inline' https://www.dropbox.com" + (razorpayTest ? " https://checkout.razorpay.com" : ""),
+  "script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' https://www.dropbox.com" + (razorpayTest ? " https://checkout.razorpay.com" : ""),
   "style-src 'self' 'unsafe-inline'",
   // The admin preview accepts only public images in this repository; pin the
   // CSP to the same repository prefix rather than allowing all GitHub images.

@@ -1,4 +1,7 @@
 'use client';
+import { PhotoPrintEditor } from '@/components/PhotoPrintEditor';
+import { photoRates, photoPackLabel } from '@/lib/photo-packs';
+import type { RateRow as PhotoRate } from '@/lib/pricing';
 import { UpiProviderLogos } from '@/components/UpiProviderLogos';
 import { CustomerRazorpayTestCheckout } from '@/components/CustomerRazorpayTestCheckout';
 
@@ -28,8 +31,8 @@ import { rememberCheckout, rememberedCheckout, forgetCheckout, type PendingCheck
 import { useRememberedCustomerContact } from '@/lib/use-remembered-customer-contact';
 import type { Quote } from '@/lib/pricing';
 
-type Service = 'print' | 'photocopy' | 'scan' | 'bind' | 'laminate';
-type Step = 'service' | 'files' | 'options' | 'checkout' | 'recovery' | 'upi' | 'razorpay';
+type Service = 'photo' | 'print' | 'photocopy' | 'scan' | 'bind' | 'laminate';
+type Step = 'photo' | 'service' | 'files' | 'options' | 'checkout' | 'recovery' | 'upi' | 'razorpay';
 
 interface UploadedFile {
   id: string;
@@ -52,11 +55,13 @@ interface ShopPublic {
   shop: { slug: string; name: string; city: string; upi_id: string | null; eta_minutes: number; rating_avg: number; rating_count: number; status: string; is_open: boolean };
   accepting_orders: boolean;
   services: { service: string; enabled: boolean }[];
+  rateCard?: PhotoRate[];
 }
 interface QuoteResp { quote: Quote; rush: boolean; quote_token: string }
 interface UpiData { link: string; pa: string; pn: string; am: string; tn: string; shop_name: string; total_paise: number }
 
 const SERVICE_META: Record<Service, { label: string; icon: typeof Printer; blurb: string }> = {
+  photo: { label: 'Photo printing', icon: Printer, blurb: 'Passport / full photo · background & clothing' },
   print: { label: 'Print', icon: Printer, blurb: 'PDF / Word / images' },
   photocopy: { label: 'Photocopy', icon: Copy, blurb: 'Class notes & forms' },
   scan: { label: 'Scan', icon: ScanLine, blurb: 'Physical → digital' },
@@ -76,6 +81,8 @@ function OrderWizardForShop({ slug }: { slug: string }) {
   const router = useRouter();
   const [shopData, setShopData] = useState<ShopPublic | null>(null);
   const [step, setStep] = useState<Step>('service');
+  const [photoRate, setPhotoRate] = useState<PhotoRate | null>(null);
+  const [photoPreview, setPhotoPreview] = useState('');
   const [service, setService] = useState<Service | null>(null);
   const [shopLoading, setShopLoading] = useState(true);
   const [orderId, setOrderId] = useState<string | null>(null);
@@ -122,6 +129,7 @@ function OrderWizardForShop({ slug }: { slug: string }) {
   const [qrFailed, setQrFailed] = useState(false);
   const [utr, setUtr] = useState('');
 
+  useEffect(() => () => { if (photoPreview) URL.revokeObjectURL(photoPreview); }, [photoPreview]);
   const fileInput = useRef<HTMLInputElement>(null);
   // Refs, not rendered state, coordinate simultaneous calls before React rerenders.
   const draft = useRef<{ slug: string; id: string | null; pending: Promise<string | null> | null }>({ slug, id: null, pending: null });
@@ -290,6 +298,7 @@ function OrderWizardForShop({ slug }: { slug: string }) {
       if (stopped()) return;
       transfers.current.delete(localId);
       setFiles((all) => all.map((entry) => entry.id === localId ? { ...entry, id: fdata.file_id, page_count: fdata.page_count, state: 'ready', localFile: undefined, pendingId: undefined, pendingPath: undefined } : entry));
+      return fdata.file_id as string;
     } catch (err) {
       if (!stopped()) setFiles((all) => all.map((entry) => entry.id === localId ? { ...entry, state: 'error', pendingId, pendingPath, mustRemove, error: err instanceof Error ? err.message : 'Upload failed' } : entry));
     } finally { activeTransfers.current.delete(localId); }
@@ -304,6 +313,7 @@ function OrderWizardForShop({ slug }: { slug: string }) {
       if (orderId && (file.state === 'ready' || file.pendingId)) await removeUpload(orderId, file.pendingId ?? file.id, file.pendingPath);
       transfers.current.delete(file.id);
       setFiles((all) => all.filter((entry) => entry.id !== file.id));
+      return true;
     } catch (err) {
       setBanner(err instanceof Error ? err.message : 'Could not remove this file. Please retry.');
       // The server may already have detached the file even if storage cleanup
@@ -392,6 +402,7 @@ function OrderWizardForShop({ slug }: { slug: string }) {
     if (!service) return [];
     const ready = files.filter((f) => f.state === 'ready');
     const items: Array<Record<string, unknown>> = [];
+    if (service === 'photo') return photoRate ? ready.map(f => ({file_id:f.id, service:'print', paper_size:photoRate.paper_size, color:photoRate.color, sides:'single', paper_gsm:photoRate.paper_gsm, option:photoRate.option, copies:1, pages:1})) : [];
     for (const f of ready) {
       const pages = f.page_count ?? 1;
       if (service === 'bind') {
@@ -415,7 +426,7 @@ function OrderWizardForShop({ slug }: { slug: string }) {
       }
     }
     return items;
-  }, [files, service, copies, color, sides, gsm, size, binding, lamination, bindingMain]);
+  }, [files, service, photoRate, copies, color, sides, gsm, size, binding, lamination, bindingMain]);
 
   const pushItems = useCallback(async () => {
     try {
@@ -550,7 +561,7 @@ function OrderWizardForShop({ slug }: { slug: string }) {
   }, [orderId, utr, router]);
 
   /* ---------- render ---------- */
-  const stepIndex = { service: 0, files: 1, options: 2, checkout: 3, recovery: 3, upi: 4, razorpay: 4 }[step];
+  const stepIndex = { photo: 1, service: 0, files: 1, options: 2, checkout: 3, recovery: 3, upi: 4, razorpay: 4 }[step];
   const shopName = shopData?.shop.name ?? '…';
   const contactMessage = contactStatus && ({
     saved: t.rememberSaved, incomplete: t.rememberIncomplete, unavailable: t.rememberUnavailable,
@@ -561,7 +572,7 @@ function OrderWizardForShop({ slug }: { slug: string }) {
     <div lang={language} dir={language === 'ur' ? 'rtl' : 'ltr'} className="min-h-screen bg-[radial-gradient(1200px_600px_at_50%_-10%,#ffedd5,transparent)]">
       <header className="max-w-lg mx-auto px-4 h-14 flex items-center justify-between gap-3 no-print">
         <div className="flex min-w-0 items-center gap-1">
-          {step !== 'service' && step !== 'recovery' && <button disabled={busy || (step === 'checkout' && recoveryPossible)} aria-label="Go back" onClick={() => { const prev: Record<Step, Step | null> = { service: null, files: 'service', options: 'files', checkout: 'options', recovery: null, upi: null, razorpay: null }; const p = prev[step]; if (p) setStep(p); }} className="p-2 -ml-2 text-neutral-500 disabled:opacity-40"><ChevronLeft size={22} /></button>}
+          {step !== 'service' && step !== 'recovery' && step !== 'photo' && <button disabled={busy || (step === 'checkout' && recoveryPossible)} aria-label="Go back" onClick={() => { const prev: Record<Step, Step | null> = { photo: null, service: null, files: 'service', options: 'files', checkout: service === 'photo' ? 'photo' : 'options', recovery: null, upi: null, razorpay: null }; const p = prev[step]; if (p) setStep(p); }} className="p-2 -ml-2 text-neutral-500 disabled:opacity-40"><ChevronLeft size={22} /></button>}
           <Logo />
         </div>
         <span className="min-w-0 flex-1 text-xs font-semibold text-neutral-500 truncate">{shopName}</span><CustomerLanguagePicker language={language} onChange={setLanguage} />
@@ -612,7 +623,7 @@ function OrderWizardForShop({ slug }: { slug: string }) {
             {!shopLoading && shopData && !shopData.services.some((s) => s.enabled) && <p className="mt-5 text-sm text-neutral-500">This shop has no services available right now.</p>}
             <div className="grid grid-cols-2 gap-3 mt-5" aria-label="Choose a service">
               {(Object.keys(SERVICE_META) as Service[])
-                .filter((s) => shopData?.services.some((x) => x.service === s && x.enabled))
+                .filter((s) => s === 'photo' ? shopData?.services.some(x => x.service === 'print' && x.enabled) && photoRates(shopData.rateCard ?? []).length > 0 : shopData?.services.some((x) => x.service === s && x.enabled))
                 .map((s) => {
                   const M = SERVICE_META[s];
                   const Icon = M.icon;
@@ -624,7 +635,7 @@ function OrderWizardForShop({ slug }: { slug: string }) {
                         <Icon size={26} className="text-orange-700" />
                         {activeSel && <CheckCircle2 size={20} className="text-orange-700" aria-hidden="true" />}
                       </span>
-                      <div className="mt-2 font-bold">{t[s]}</div>
+                      <div className="mt-2 font-bold">{s === 'photo' ? M.label : t[s]}</div>
                       <div className="text-[11px] text-neutral-600">{M.blurb}</div>
                       {activeSel && <span className="mt-2 block text-xs font-bold text-orange-800">{t.selected}</span>}
                     </button>
@@ -633,13 +644,24 @@ function OrderWizardForShop({ slug }: { slug: string }) {
             </div>
             <button disabled={!service || !shopData || !shopData.accepting_orders || busy} onClick={async () => {
               setBusy(true);
-              try { if (await ensureOrder()) setStep('files'); }
+              try { if (await ensureOrder()) setStep(service === 'photo' ? 'photo' : 'files'); }
               catch { setBanner('Could not start the order. Please try again.'); }
               finally { setBusy(false); }
             }} className="btn btn-primary w-full h-13 py-4 text-lg mt-6">{busy ? t.starting : t.continue}</button>
           </section>
         )}
 
+        {service === 'photo' && (step === 'photo' || step === 'checkout') && <div hidden={step !== 'photo'}><PhotoPrintEditor rates={photoRates(shopData?.rateCard ?? [])} disabled={busy || step !== 'photo' || !shopData?.accepting_orders} onFinish={async (file, rate) => {
+          setBusy(true);
+          try {
+            for (const old of files) { if (!await removeFile(old)) throw new Error('Could not replace the previous sheet. Retry removing it before continuing.'); }
+            const fileId = await uploadOne(file);
+            if (!fileId || !draft.current.id) throw new Error('Could not upload the print sheet. Please retry.');
+            const response = await fetch(`/api/orders/${draft.current.id}/items`, {method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({items:[{file_id:fileId,service:'print',paper_size:rate.paper_size,color:rate.color,sides:'single',paper_gsm:rate.paper_gsm,option:rate.option,copies:1,pages:1}]})});
+            if (!response.ok) { const data = await response.json().catch(()=>({})); throw new Error(data?.error?.message ?? 'Could not save the selected photo pack.'); }
+            setPhotoRate(rate);setPhotoPreview(URL.createObjectURL(file));setStep('checkout');
+          } finally { setBusy(false); }
+        }} /></div>}
         {/* STEP 2 — files */}
         {step === 'files' && (
           <section>
@@ -826,6 +848,7 @@ function OrderWizardForShop({ slug }: { slug: string }) {
           <section>
             <h1 className="text-2xl font-extrabold tracking-tight">{t.almostThere}</h1>
             <p className="text-sm text-neutral-500 mt-1">{t.contactDetails}</p>
+            {service === 'photo' && photoRate && <div className="card mt-4 p-4"><p className="text-xs font-bold">{photoPackLabel(photoRate)} · one finished sheet</p>{photoPreview && <img src={photoPreview} alt="The exact finished photo sheet sent to the shop" className="mt-3 w-full border"/>}<p className="mt-2 text-xs text-neutral-500">The shop receives this layout, not your original portrait. Print on the specified sheet at 100% / actual size.</p></div>}
 
             <fieldset disabled={busy || recoveryPossible} className="card mt-4 p-4 space-y-3">
               <div><label className="label">{t.name} *<input value={name} onChange={(e) => setName(e.target.value)} className="input" placeholder="e.g. Aisha Khan" autoComplete="name" maxLength={80} /></label></div>

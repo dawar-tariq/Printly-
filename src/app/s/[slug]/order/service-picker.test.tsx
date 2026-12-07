@@ -64,3 +64,8 @@ describe('customer service picker', () => {
     expect(screen.queryByText('Add your files')).toBeNull();
   });
 });
+
+it('offers photo printing only when the owner configured a valid pack',async()=>{
+ vi.stubGlobal('fetch',vi.fn(async()=>Response.json({shop:{name:'Demo',status:'active'},accepting_orders:true,services:[{service:'print',enabled:true}],rateCard:[{service:'print',paper_size:'A4',color:'color',sides:'single',paper_gsm:200,option:'photo:v1:passport:5:photo',unit:'job',price_paise:5000}]})));
+ render(<OrderWizard/>);expect(await screen.findByRole('button',{name:/Photo printing Passport/})).toBeTruthy();
+});

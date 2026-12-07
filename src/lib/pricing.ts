@@ -1,3 +1,4 @@
+import { parsePhotoOption, photoRateError, photoPackLabel } from './photo-packs';
 /** Printly pricing engine — pure, integer-paise, half-up rounding. */
 import { duplexSheets } from '@/lib/duplex';
 
@@ -73,6 +74,12 @@ export function ratesOverlapAtEqualPriority(a: RateRow, b: RateRow): boolean {
 }
 
 export function findRate(item: ItemSpec, card: RateRow[]): RateRow {
+  if (item.option?.startsWith('photo:')) {
+    if (!parsePhotoOption(item.option) || item.service !== 'print' || item.copies !== 1 || item.pages !== 1 || item.sides !== 'single') throw new PricingError('A photo pack is one finished sheet. Do not multiply document copies or pages.');
+    const exact = card.filter(r => r.service === item.service && r.option === item.option && OPTION_DIM_KEYS.every(k => r[k] === item[k]));
+    if (exact.length !== 1 || photoRateError(exact[0])) throw new PricingError('This photo pack is unavailable or has changed. Please choose a current shop pack.');
+    return exact[0];
+  }
   const serviceRows = card.filter((r) => r.service === item.service && (r.option ?? null) === (item.option ?? null));
   const matches = serviceRows.filter((r) => OPTION_DIM_KEYS.every((k) => dimEquals(r[k], item[k])));
   if (matches.length > 0) {
@@ -142,6 +149,7 @@ export function computeQuote(
 }
 
 function lineDescription(item: ItemSpec, unit: RateRow['unit']): string {
+  if (parsePhotoOption(item.option)) return `Photo pack — ${photoPackLabel(item)} (1 finished sheet)`;
   if (item.service === 'bind') return `Binding — ${item.option ?? 'none'}`;
   if (item.service === 'laminate') return `Lamination ${item.paper_size ?? ''}`.trim();
   const bits = [

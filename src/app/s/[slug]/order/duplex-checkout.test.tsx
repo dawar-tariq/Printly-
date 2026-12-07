@@ -178,9 +178,10 @@ describe('customer duplex checkout', () => {
     fireEvent.change(screen.getByLabelText(/^Phone/), { target: { value: '9797000000' } });
     fireEvent.click(screen.getByRole('button', { name: 'Proceed to pay' }));
     await screen.findByText(/Could not complete checkout/);
-    const saved = window.sessionStorage.getItem('printly-checkout-v1:p-demo1')!;
+    const saved = window.localStorage.getItem('printly-checkout-v1:p-demo1')!;
     expect(saved).not.toContain('Private Customer'); expect(saved).not.toContain('9797000000');
-    expect(JSON.parse(saved)).toEqual({ order_id: order, method: 'upi', quote_token: 'a'.repeat(64) });
+    expect(JSON.parse(saved)).toEqual({ order_id: order, method: 'upi', quote_token: 'a'.repeat(64), saved_at: expect.any(Number) });
+    window.sessionStorage.clear();
 
     closed = true;
     cleanup();
@@ -189,7 +190,7 @@ describe('customer duplex checkout', () => {
     expect(screen.getByRole('link', { name: 'View tracking link' }).getAttribute('href')).toBe(`/track/${order}`);
     fireEvent.click(screen.getByRole('button', { name: 'Check previous checkout' }));
     await screen.findByText(/Checkout is not confirmed yet/);
-    expect(window.sessionStorage.getItem('printly-checkout-v1:p-demo1')).toBe(saved);
+    expect(window.localStorage.getItem('printly-checkout-v1:p-demo1')).toBe(saved);
     fireEvent.click(screen.getByRole('button', { name: 'Check previous checkout' }));
     await screen.findByText(/This checkout was already started/);
     expect(screen.getByRole('link', { name: /Open UPI app/i }).getAttribute('href')).toBe('upi://pay?pa=original%40upi');
@@ -246,10 +247,10 @@ describe('customer duplex checkout', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Proceed to pay' }));
     await screen.findByText(/Could not complete checkout/);
     expect(JSON.parse(window.localStorage.getItem(CUSTOMER_CONTACT_KEY)!).name).toBe('Aisha');
-    const recovery = window.sessionStorage.getItem('printly-checkout-v1:p-demo1');
+    const recovery = window.localStorage.getItem('printly-checkout-v1:p-demo1');
     fireEvent.click(screen.getByRole('button', { name: 'Clear saved details' }));
     expect(window.localStorage.getItem(CUSTOMER_CONTACT_KEY)).toBeNull();
-    expect(window.sessionStorage.getItem('printly-checkout-v1:p-demo1')).toBe(recovery);
+    expect(window.localStorage.getItem('printly-checkout-v1:p-demo1')).toBe(recovery);
     fireEvent.click(screen.getByRole('button', { name: 'Retry checkout safely' }));
     await waitFor(() => expect(attempts).toHaveLength(2));
     expect(attempts[1]).toEqual(attempts[0]);

@@ -7,6 +7,7 @@ import { Star, MapPin, Phone, Clock, Printer, FileText, ScanLine, BookOpen, Laye
 import { formatPaiseExact } from '@/lib/format';
 import { rateUnitLabel } from '@/lib/rate-display';
 import type { RateRow } from '@/lib/pricing';
+import { photoRates } from '@/lib/photo-packs';
 import { findPublicShop } from '@/lib/public-shop';
 import { publicShopPath } from '@/lib/shop-identity';
 
@@ -42,10 +43,11 @@ export default async function ShopLandingPage({ params }: { params: Promise<{ sl
 
   const [{ data: services }, { data: rates }] = await Promise.all([
     supabase.from('shop_services').select('service, enabled, display_order').eq('shop_id', shop.id).eq('enabled', true).order('display_order'),
-    supabase.from('rate_card').select('service, unit, price_paise').eq('shop_id', shop.id),
+    supabase.from('rate_card').select('service, paper_size, color, sides, paper_gsm, option, unit, price_paise').eq('shop_id', shop.id),
   ]);
   const startingAt = new Map<string, { price: number; unit: RateRow['unit'] }>();
   for (const r of rates ?? []) {
+    if (r.option?.startsWith('photo:')) continue;
     const cur = startingAt.get(r.service);
     if (!cur || r.price_paise < cur.price) startingAt.set(r.service, { price: r.price_paise, unit: r.unit as RateRow['unit'] });
   }
@@ -58,6 +60,7 @@ export default async function ShopLandingPage({ params }: { params: Promise<{ sl
       </header>
 
       <main className="max-w-lg mx-auto px-4 pb-24">
+        {(services ?? []).some(s => s.service === 'print') && photoRates((rates ?? []) as RateRow[]).length > 0 && <section className="mt-4 rounded-2xl border border-orange-200 bg-orange-50 p-4"><h2 className="font-bold">Photo printing available</h2><p className="mt-1 text-xs text-neutral-600">Passport & full-photo packs, background removal, crop and print-sheet preview. Choose Photo printing after starting your order.</p></section>}
         {/* Shop card */}
         <section className="card p-5 mt-2">
           <div className="flex items-start justify-between gap-3">

@@ -12,7 +12,7 @@ import {
 /** Also notify people who already had a page open when maintenance started. */
 export function MaintenanceGuard({ children }: { children: React.ReactNode }) {
   const pathname = usePathname() || '/';
-  const adminPage = isAdminPage(pathname);
+  const adminPage = isAdminPage(pathname) || (process.env.NODE_ENV === 'development' && pathname === '/demo/photo-printing');
   const [notice, setNotice] = useState<MaintenanceNotice | null>(null);
   const [checking, setChecking] = useState(false);
   const checkRef = useRef<() => void>(() => {});

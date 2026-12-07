@@ -1,4 +1,5 @@
 'use client';
+import { parsePhotoOption, photoPackLabel } from '@/lib/photo-packs';
 
 import { useCallback, useEffect, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
@@ -152,7 +153,7 @@ export function ShopOrderDetail({ backHref = '/shop' }: { backHref?: string }) {
                   {detail.items.map((i) => (
                     <tr key={i.id}>
                       <td className="py-2 pr-2 font-semibold">
-                        {SERVICE_LABEL[i.service] ?? i.service}{i.option ? ` · ${i.option}` : ''}
+                        {parsePhotoOption(i.option) ? photoPackLabel(i) : <>{SERVICE_LABEL[i.service] ?? i.service}{i.option ? ` · ${i.option}` : ''}</>}
                         {i.file_id && <span className="block max-w-40 break-all text-[10px] font-normal text-neutral-500">{detail.files.find((file) => file.id === i.file_id)?.original_name ?? 'File unavailable'}</span>}
                       </td>
                       <td className="py-2 pr-2 text-neutral-600">{i.service === 'bind' || i.service === 'laminate' ? (i.paper_size ?? '') : `${i.paper_size} · ${i.color === 'color' ? 'Colour' : 'B&W'}${i.sides === 'duplex' ? ' · Duplex' : ''} · ${i.paper_gsm}gsm`}</td>
@@ -171,6 +172,7 @@ export function ShopOrderDetail({ backHref = '/shop' }: { backHref?: string }) {
               {['Paper size and stock match the order above', 'Colour or black & white matches', 'Single or double-sided and flip edge match', 'Pages, orientation and copy count match'].map((label) => <label key={label} className="flex items-start gap-2"><input type="checkbox" className="mt-0.5 accent-orange-600" /><span>{label}</span></label>)}
               <p className="text-[11px] text-neutral-500">These visit-only reminders do not set the printer or prove that anything was printed. Check the physical output.</p>
             </fieldset>
+            {detail.items.some(item => parsePhotoOption(item.option)) && <div className="mt-3 rounded-xl border border-orange-200 bg-orange-50 p-3 text-xs leading-relaxed text-orange-950"><strong>Ready-to-print photo sheet</strong>{detail.items.filter(item => parsePhotoOption(item.option)).map((item, index) => <p key={index}>{photoPackLabel(item)} · {item.paper_gsm} GSM. The supplied PNG already contains every photo in this pack. Print one sheet on the matching paper at 100% / actual size; do not multiply by the number of portraits or crop the sheet again.</p>)}</div>}
             {detail.items.some((item) => (item.service === 'print' || item.service === 'photocopy') && item.sides === 'duplex') && <div className="mt-3 rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs leading-relaxed text-amber-950">
               <strong>Double-sided instructions:</strong> print each whole file in order, with pages 1/2, 3/4 and so on on opposite sides. Leave an odd last page’s back blank. Start each file and copy on a fresh sheet; print copies separately if needed. Select two-sided and one page per side in the printer dialog, check the flip edge, and inspect the paper. Sheet counts above describe paper needed, not necessarily the billing unit.
             </div>}

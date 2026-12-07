@@ -1,3 +1,4 @@
+import { photoRateError } from './photo-packs';
 import { z } from 'zod';
 import { passwordPolicyError } from '@/lib/password-policy';
 import { ratesOverlapAtEqualPriority } from '@/lib/pricing';
@@ -128,6 +129,9 @@ export const rateCardRowInput = z.object({
 );
 export const rateCardPutInput = z.object({ rows: z.array(rateCardRowInput).min(1).max(120) }).superRefine(({ rows }, context) => {
   for (let i = 0; i < rows.length; i++) {
+    const error = photoRateError(rows[i]);
+    if (error) context.addIssue({ code: 'custom', path: ['rows', i], message: error });
+    if (rows[i].option?.startsWith('photo:') && rows.some((r,j) => j < i && r.option === rows[i].option && r.paper_size === rows[i].paper_size && r.color === rows[i].color && r.paper_gsm === rows[i].paper_gsm)) context.addIssue({code:'custom',path:['rows',i],message:'Duplicate photo pack. Remove it before saving.'});
     for (let j = i + 1; j < rows.length; j++) {
       if ((rows[i].unit === 'duplex_sheet' || rows[j].unit === 'duplex_sheet') && ratesOverlapAtEqualPriority(rows[i], rows[j])) {
         context.addIssue({
