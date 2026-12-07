@@ -1,4 +1,5 @@
 'use client';
+import { UpiProviderLogos } from '@/components/UpiProviderLogos';
 import { CustomerRazorpayTestCheckout } from '@/components/CustomerRazorpayTestCheckout';
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -897,11 +898,12 @@ function OrderWizardForShop({ slug }: { slug: string }) {
 
         {step === 'razorpay' && orderId && gatewayAmount > 0 && <CustomerRazorpayTestCheckout orderId={orderId} amountPaise={gatewayAmount} />}
 
+        <Link href="/my-orders" className="my-3 block text-center text-sm font-bold text-orange-700 underline">My orders · saved tracking links</Link>
         {/* STEP 5 — UPI gateway-styled screen */}
         {step === 'upi' && upi && (
           <section className="-mt-1">
             {recoveredUpi && <p role="status" className="mb-3 rounded-xl bg-amber-50 p-3 text-sm text-amber-900">This checkout was already started. If you have paid, do not pay again; report it below or contact the shop.</p>}
-            {!recoverySaved && <p className="mb-3 rounded-xl bg-amber-50 p-3 text-sm text-amber-900">Keep this tab open or save the tracking link: this browser could not save a recovery reference for reload.</p>}
+            {!recoverySaved && <p className="mb-3 rounded-xl bg-amber-50 p-3 text-sm text-amber-900">Save your tracking link before paying: this browser could not store a recovery reference.</p>}
             <div className="rounded-3xl overflow-hidden shadow-2xl">
               <div className="bg-neutral-950 text-white px-6 pt-6 pb-5 text-center relative">
                 <div className="text-[10px] uppercase tracking-[0.2em] text-neutral-400">{isolatedTest ? 'Simulated checkout' : t.upiCheckout}</div>
@@ -919,12 +921,7 @@ function OrderWizardForShop({ slug }: { slug: string }) {
                       ? <div className="mx-auto grid min-h-28 max-w-56 place-items-center rounded-xl bg-neutral-50 p-4 text-xs text-neutral-600" role="status">QR unavailable. Use the button below to open your UPI app.</div>
                       : <div className="w-56 h-56 mx-auto skeleton" />}
                   <div className="mt-3 flex items-center justify-center gap-1.5 text-xs text-neutral-500">{qrDataUrl && !qrBrandInside && <BrandMark className="h-4 w-4" />}{t.scanUpi}</div>
-                  <div className="mt-1 flex items-center justify-center gap-4 text-[10px] font-bold text-neutral-400">
-                    <span className="flex items-center gap-1"><span className="w-2.5 h-2.5 rounded-full bg-blue-600 inline-block" />GPay</span>
-                    <span className="flex items-center gap-1"><span className="w-2.5 h-2.5 rounded-full bg-purple-600 inline-block" />PhonePe</span>
-                    <span className="flex items-center gap-1"><span className="w-2.5 h-2.5 rounded-full bg-sky-500 inline-block" />Paytm</span>
-                    <span className="flex items-center gap-1"><span className="w-2.5 h-2.5 rounded-full bg-green-600 inline-block" />BHIM</span>
-                  </div>
+                  <UpiProviderLogos />
                   <a href={upi.link} className="btn btn-dark w-full h-12 mt-4"><Smartphone size={17} /> {t.openUpi}</a>
                   <div className="mt-2 text-[11px] font-mono text-neutral-400 break-all">{upi.pa}</div>
                 </>}

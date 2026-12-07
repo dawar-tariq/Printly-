@@ -57,3 +57,12 @@ describe('feedback errors', () => {
     expect(screen.getByRole('button', { name: 'Submit report' })).toBeTruthy();
   });
 });
+
+it('keeps the rating hidden after a reload when the server says it was already rated', async()=>{
+ vi.stubGlobal('fetch',vi.fn(async()=>Response.json({track:{...track,reviewed:true}})));
+ const view=render(<TrackPage/>);
+ await screen.findByText('Thanks for the feedback!');
+ expect(screen.queryByText('Rate your experience')).toBeNull();view.unmount();
+ render(<TrackPage/>);await screen.findByText('Thanks for the feedback!');
+ expect(screen.queryByRole('button',{name:'5 stars'})).toBeNull();
+});

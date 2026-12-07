@@ -6,6 +6,7 @@ import { ArrowUpRight, Menu, X } from 'lucide-react';
 import { Logo } from '@/components/Logo';
 
 const navigation = [
+  { href: '/my-orders', label: 'My orders' },
   { href: '/#how-it-works', label: 'How it works' },
   { href: '/#features', label: 'For shops' },
   { href: '/pricing', label: 'Pricing' },

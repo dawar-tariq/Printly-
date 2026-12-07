@@ -17,5 +17,9 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
   }
   const row = Array.isArray(data) ? data[0] : data;
   if (!row) return jsonError(404, 'not_found', 'Order not found');
-  return jsonOk({ track: row });
+  // Load persisted review state, not a tab-local flag. Fail closed on lookup
+  // errors so a refresh cannot incorrectly offer another rating.
+  const review = await admin.from('reviews').select('order_id').eq('order_id', id).maybeSingle();
+  if (review.error) return jsonError(503, 'db', 'Could not load this order. Please try again.');
+  return jsonOk({ track: { ...row, reviewed: !!review.data } }, { headers: { 'Cache-Control': 'private, no-store' } });
 }

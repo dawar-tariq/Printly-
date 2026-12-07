@@ -11,6 +11,7 @@ import { lowBandwidth } from '@/lib/connection';
 import { subscribeTrackingUpdates } from '@/lib/track-realtime';
 import { useCustomerLanguage } from '@/lib/customer-language';
 import { CustomerLanguagePicker } from '@/components/CustomerLanguagePicker';
+import { rememberCustomerOrder } from '@/lib/customer-order-history';
 import { OrderAcceptedAnimation } from '@/components/OrderAcceptedAnimation';
 import { OrderReference } from '@/components/OrderReference';
 import {
@@ -18,7 +19,7 @@ import {
 } from 'lucide-react';
 
 interface Track {
-  order_id: string; token: string | null; status: string; payment_status: string; payment_method: string | null;
+  order_id: string; reviewed?: boolean; token: string | null; status: string; payment_status: string; payment_method: string | null;
   shop_name: string; shop_slug: string; shop_city: string; total_paise: number; eta_minutes: number | null;
   item_count: number; rush: boolean; created_at: string; ready_at: string | null; collected_at: string | null;
 }
@@ -72,6 +73,7 @@ export default function TrackPage() {
           throw new Error('Invalid tracking response');
         }
         if (sequence !== refreshSequence.current) return;
+        rememberCustomerOrder(id);
         terminal.current = ['collected', 'cancelled', 'failed'].includes(data.track.status);
         // Celebrate confirmation once per browser tab; never replay for
         // completed/cancelled orders or because polling returned stale data.
@@ -82,6 +84,7 @@ export default function TrackPage() {
           if (!seen) setAcceptanceId(id);
         }
         if (['ready','collected','cancelled','failed'].includes(data.track.status) || data.track.payment_status !== 'confirmed') setAcceptanceId(null);
+        setReviewed((previous) => previous || data.track.reviewed === true);
         setTrack(data.track); setTrackError(false);
       } else if (sequence !== refreshSequence.current) return;
       else if (res.status === 404) {

@@ -5,13 +5,14 @@ import { forgetCheckout, rememberCheckout, rememberedCheckout } from './checkout
 const pending = { order_id: '11111111-1111-4111-8111-111111111111', method: 'upi' as const, quote_token: 'a'.repeat(64) };
 beforeEach(() => { window.sessionStorage.clear(); window.localStorage.clear(); });
 
-describe('tab-scoped checkout recovery reference', () => {
+describe('persistent checkout recovery reference', () => {
   it('stores only the order and quote identity, is shop-scoped, and can be forgotten', () => {
     expect(rememberCheckout('shop-a', { ...pending, customer_name: 'Private' } as typeof pending)).toBe(true);
     expect(rememberedCheckout('shop-a')).toEqual(pending);
     expect(rememberedCheckout('shop-b')).toBeNull();
-    expect(window.sessionStorage.getItem('printly-checkout-v1:shop-a')).not.toContain('Private');
-    expect(window.localStorage.length).toBe(0);
+    expect(window.localStorage.getItem('printly-checkout-v1:shop-a')).not.toContain('Private');
+    window.sessionStorage.clear();
+    expect(rememberedCheckout('shop-a')).toEqual(pending);
     forgetCheckout('shop-a');
     expect(rememberedCheckout('shop-a')).toBeNull();
   });
