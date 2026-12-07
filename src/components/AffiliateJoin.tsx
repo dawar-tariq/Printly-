@@ -63,7 +63,7 @@ export function AffiliateJoin() {
           <p className="font-bold">{result.status === 'active' ? 'Your test referral code' : 'Your test affiliate account is suspended'}</p>
           <p className="break-all font-mono">{result.code}</p>
           <p className="break-all text-sm">{result.url}</p>
-          <p className="text-sm text-neutral-600">This link works only on the test site. No commission or payout is generated.</p>
+          <p className="text-sm text-neutral-600">This link works only on the test site. No real commission or payout is generated.</p><Link href="/affiliate/dashboard" className="inline-block font-bold text-orange-700 underline">View test dashboard</Link>
         </div> : <form onSubmit={submit} className="mt-6 space-y-4">
           <div><label htmlFor="affiliate-email" className="label">Email</label><input id="affiliate-email" type="email" autoComplete="email" className="input" value={email} onChange={e => setEmail(e.target.value)} required /></div>
           <div><label htmlFor="affiliate-password" className="label">Password</label><input id="affiliate-password" type="password" autoComplete={mode === 'signup' ? 'new-password' : 'current-password'} className="input" value={password} onChange={e => setPassword(e.target.value)} required />{mode === 'signup' && <p className="mt-1 text-xs text-neutral-500">At least 12 characters.</p>}</div>
