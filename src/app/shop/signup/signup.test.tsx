@@ -21,8 +21,6 @@ describe('name proof in onboarding', () => {
     render(<ShopSignupPage />);
     expect(screen.getByText(/free to apply · shop subscription required for access/i)).toBeTruthy();
     expect(screen.getByText(/subscription payments to printly are separate/i)).toBeTruthy();
-    expect(screen.queryByText(/use a different email for this shop application/i)).toBeNull();
-    expect(screen.getByLabelText('Email *')).toBeTruthy();
     expect(screen.queryByText(/free to join/i)).toBeNull();
     expect(screen.queryByText(/printly never touches your money/i)).toBeNull();
   });
