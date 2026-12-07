@@ -47,3 +47,21 @@ it('uses visible-page polling when live updates are unavailable', async () => {
   expect(fetcher).toHaveBeenCalledTimes(2);
   fireEvent(document, new Event('visibilitychange'));
 });
+
+it('celebrates a confirmed order once, then restores tracking without replaying on refresh', async () => {
+  vi.useFakeTimers(); sessionStorage.clear();
+  vi.stubGlobal('fetch', vi.fn(async () => Response.json({ track: {
+    order_id: id, token: 'A-123', status: 'queued', payment_status: 'confirmed', payment_method: 'upi',
+    shop_name: 'Demo', shop_slug: 'demo', shop_city: '', total_paise: 100, eta_minutes: 10,
+    item_count: 1, rush: false, created_at: '2026-11-19T12:00:00Z', ready_at: null, collected_at: null,
+  } })));
+  const view=render(<TrackPage />); await act(async()=>{});
+  expect(screen.getByText('The shop has confirmed your order.')).toBeTruthy();
+  fireEvent.click(screen.getByRole('button',{name:/View tracking now/}));
+  expect(screen.getByText(id)).toBeTruthy();
+  await act(async()=>{vi.advanceTimersByTime(15000)});
+  expect(screen.queryByText('The shop has confirmed your order.')).toBeNull();
+  view.unmount();render(<TrackPage/>);await act(async()=>{});
+  expect(screen.queryByText('The shop has confirmed your order.')).toBeNull();
+  sessionStorage.clear();
+});
