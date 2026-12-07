@@ -37,3 +37,5 @@ Tests cover custom counts 1–99, pagination/count sums, per-photo billing, reje
 ## Rollout boundary
 
 Previous fixed-pack feature `7543d0f956ccb8347ee7fb493756f1372b89e8dd` was QA-only (`dpl_8M3yh8yLRppRs7TZdCETDcUZt4Av`). The custom-quantity revision replaces that QA preview, not the actual customer website. Production remains printer-sound release `c6c5fd15c2d477506f492e8b0080d32864f413b0`. Never deploy full development HEAD. Still requires user phone review, real owner-save/order/payment round trip on QA, Safari/low-memory device tests and physical size measurement before production release.
+
+Validation for custom-quantity feature commit `07a3bb8c350381732535e88bae12b2b8beb211af`: 88 targeted feature/checkout/upload/owner-rate/privacy tests plus 19 tracking/owner-detail regressions passed; TypeScript and clean Next build passed. Mobile-viewport Chromium workflow repeated after final UI changes with no JS errors. No real customer photos/payments or physical printers were used. QA deployment requested: `dpl_AQbGHJLDLVJVsjYwoBssWsp53rVm` (isolated project only).
