@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { ChevronLeft, ChevronRight, Loader2, RotateCw, RotateCcw, X } from 'lucide-react';
 import { DocumentCanvas, useLoadedDocument } from '@/components/DocumentCanvas';
 import { applyDocumentEdits } from '@/lib/document-client';
-import { clampMargin, EMPTY_EDIT, hasPageEdit, type CropMargins, type PageEdit } from '@/lib/document-shared';
+import { EMPTY_EDIT, hasPageEdit, type PageEdit } from '@/lib/document-shared';
 
 export function DocumentEditor({ url, mime, name, onClose, onSave }: { url: string; mime: string; name: string; onClose: () => void; onSave: (edited: Blob) => Promise<void> }) {
   const dialog = useRef<HTMLDialogElement>(null);
@@ -31,10 +31,6 @@ export function DocumentEditor({ url, mime, name, onClose, onSave }: { url: stri
     } catch (err) { setSaveError(err instanceof Error ? err.message : 'Could not save the edited file. Please try again.'); }
     finally { setSaving(false); }
   };
-  const edges: Array<{ key: keyof CropMargins; label: string; opposite: keyof CropMargins }> = [
-    { key: 'left', label: 'Left', opposite: 'right' }, { key: 'right', label: 'Right', opposite: 'left' },
-    { key: 'top', label: 'Top', opposite: 'bottom' }, { key: 'bottom', label: 'Bottom', opposite: 'top' },
-  ];
   return (
     <dialog ref={dialog} aria-labelledby="document-editor-title" onCancel={(event) => { event.preventDefault(); if (!saving) onClose(); }}
       className="m-auto max-h-[calc(100dvh-1rem)] w-[calc(100%-1rem)] max-w-3xl overflow-y-auto rounded-2xl bg-white p-0 text-neutral-900 shadow-2xl backdrop:bg-neutral-950/70 sm:max-h-[calc(100dvh-3rem)]">
@@ -57,18 +53,8 @@ export function DocumentEditor({ url, mime, name, onClose, onSave }: { url: stri
               <button type="button" disabled={saving} onClick={() => setCurrent({ rotation: 0, margins: { ...EMPTY_EDIT.margins } })} className="btn btn-ghost min-h-9 px-3 text-xs"><RotateCcw size={15} />Reset this page</button>
             </div>
           </div>
-          <DocumentCanvas doc={doc} page={page} edit={current} crop />
-          <fieldset disabled={saving} className="rounded-2xl border border-neutral-200 p-3 sm:p-4">
-            <legend className="px-1 text-sm font-bold">Crop this page</legend>
-            <p className="mb-3 text-xs text-neutral-500">Move the edges inward. Rotate first; rotation resets the crop on this page.</p>
-            <div className="grid gap-x-5 gap-y-3 sm:grid-cols-2">
-              {edges.map(({ key, label, opposite }) => <label key={key} className="block text-xs font-semibold text-neutral-700">
-                <span className="flex justify-between"><span>{label}</span><span>{current.margins[key]}%</span></span>
-                <input aria-label={`${label} crop`} type="range" min="0" max={95 - current.margins[opposite]} step="1" value={current.margins[key]}
-                  onChange={(event) => setCurrent({ ...current, margins: clampMargin(current.margins, key, Number(event.target.value)) })} className="mt-1 w-full accent-orange-600" />
-              </label>)}
-            </div>
-          </fieldset>
+          <DocumentCanvas doc={doc} page={page} edit={current} crop disabled={saving} onCropChange={(margins) => setCurrent({ ...current, margins })} />
+          <p className="text-xs text-neutral-500">The bright area is what will be saved. Rotate first; rotation resets this page’s crop. Keyboard: focus a corner or the crop area and use the arrow keys.</p>
           <p className="text-xs leading-relaxed text-neutral-600">Edits apply only after saving and replace the file sent to the shop. {doc.kind === 'pdf' && 'PDF cropping hides the area outside the crop but does not securely remove it; do not use it to redact sensitive information.'}</p>
           {saveError && <p role="alert" className="rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-800">{saveError}</p>}
           <div className="flex flex-wrap justify-end gap-2">

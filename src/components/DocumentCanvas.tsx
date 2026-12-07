@@ -3,7 +3,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { Loader2 } from 'lucide-react';
 import { loadDocument, renderDocumentPage, type LoadedDocument } from '@/lib/document-client';
-import { EMPTY_EDIT, type PageEdit } from '@/lib/document-shared';
+import { DragCrop } from '@/components/DragCrop';
+import { EMPTY_EDIT, type CropMargins, type PageEdit } from '@/lib/document-shared';
 
 export function useLoadedDocument(url: string, mime: string) {
   const [doc, setDoc] = useState<LoadedDocument | null>(null);
@@ -25,7 +26,7 @@ export function useLoadedDocument(url: string, mime: string) {
   return { doc, loading, error };
 }
 
-export function DocumentCanvas({ doc, page, edit = EMPTY_EDIT, crop = false }: { doc: LoadedDocument; page: number; edit?: PageEdit; crop?: boolean }) {
+export function DocumentCanvas({ doc, page, edit = EMPTY_EDIT, crop = false, onCropChange, disabled = false }: { doc: LoadedDocument; page: number; edit?: PageEdit; crop?: boolean; onCropChange?: (margins: CropMargins) => void; disabled?: boolean }) {
   const container = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(0);
   const [loading, setLoading] = useState(true);
@@ -46,16 +47,15 @@ export function DocumentCanvas({ doc, page, edit = EMPTY_EDIT, crop = false }: {
   // Margins are an overlay only; changing them does not need a new render.
   }, [doc, page, edit.rotation]);
 
-  const { left, right, top, bottom } = edit.margins;
   return (
     <div className="rounded-2xl bg-neutral-100 p-3 sm:p-5">
       {error && <p role="alert" className="mb-2 text-sm text-red-700">{error}</p>}
       {loading && <div className="flex min-h-28 items-center justify-center gap-2 text-sm text-neutral-500" role="status"><Loader2 size={16} className="animate-spin" />Rendering page…</div>}
       <div className="relative mx-auto overflow-hidden bg-white shadow-sm" style={{ width: width ? `min(100%, ${width}px)` : '100%', display: loading || error ? 'none' : undefined }}>
         <div ref={container} />
-        {crop && <div aria-hidden="true" className="pointer-events-none absolute border-2 border-dashed border-orange-600" style={{ left: `${left}%`, right: `${right}%`, top: `${top}%`, bottom: `${bottom}%`, boxShadow: '0 0 0 9999px rgba(23, 23, 23, 0.58)' }} />}
+        {crop && onCropChange && <DragCrop key={`${page}-${edit.rotation}`} margins={edit.margins} onChange={onCropChange} disabled={disabled} />}
       </div>
-      {crop && <p className="mt-2 text-center text-xs text-neutral-600">The bright area is what will remain on this page.</p>}
+      {crop && <p className="mt-2 text-center text-xs text-neutral-600">Drag a corner to resize. Drag inside to move. Drag on the shaded photo to select a new area.</p>}
     </div>
   );
 }
