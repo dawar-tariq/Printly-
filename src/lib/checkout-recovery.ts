@@ -22,6 +22,11 @@ export async function recoverStartedCheckout(admin: SupabaseClient, id: string, 
   if (identity.method === 'cod' || order.status !== 'draft' || order.payment_status !== 'pending') {
     return jsonOk({ mode: 'placed', total_paise: order.total_paise }, noStore);
   }
+  if (process.env.PRINTLY_ISOLATED_TEST === '1') {
+    const gateway = await admin.rpc('get_test_customer_order', { p_order_id: id });
+    if (gateway.error) return jsonError(503, 'gateway_unavailable', 'Could not check test payment. Do not pay again.');
+    if (gateway.data) return jsonOk({ mode: 'razorpay_test', total_paise: order.total_paise }, noStore);
+  }
   const { data: payment, error } = await admin.from('payments').select('status, raw').eq('order_id', id).maybeSingle();
   const raw = payment?.raw as { checkout_upi_id?: unknown; checkout_shop_name?: unknown } | undefined;
   if (error || payment?.status !== 'created' || typeof raw?.checkout_upi_id !== 'string' || typeof raw.checkout_shop_name !== 'string') {
