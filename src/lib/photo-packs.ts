@@ -22,7 +22,7 @@ export function photoOption(pack: PhotoPack) {
 }
 export function parsePhotoOption(option: unknown): PhotoPack | null {
   if (typeof option !== "string") return null;
-  const m = /^photo:v1:(passport|full):([1-9][0-9]?):(normal|photo)$/.exec(
+  const m = /^photo:v[12]:(passport|full):([1-9][0-9]?):(normal|photo)$/.exec(
     option,
   );
   return m
@@ -82,6 +82,8 @@ export function photoRateError(row: RateRow): string | null {
   )
     return "Photo packs need a valid size, paper stock, quantity, single-sided print, GSM, colour and per-pack price.";
   try {
+    if (isCustomPhoto(row.option) && pack.count !== 1)
+      return "Save a per-photo rate with quantity 1. Customers choose the quantity themselves.";
     photoLayout(pack.kind, pack.count, row.paper_size as PhotoPaper);
   } catch (e) {
     return (e as Error).message;
@@ -89,7 +91,7 @@ export function photoRateError(row: RateRow): string | null {
   return null;
 }
 export function photoRates(card: RateRow[]) {
-  return card.filter((r) => parsePhotoOption(r.option) && !photoRateError(r));
+  return card.filter((r) => isCustomPhoto(r.option) && !photoRateError(r));
 }
 export function photoPackLabel(row: {
   option?: string | null;
@@ -100,4 +102,37 @@ export function photoPackLabel(row: {
   return p
     ? `${p.count} × ${PHOTO_SIZES[p.kind].label} · ${p.stock === "photo" ? "Photo paper" : "Normal paper"} · ${row.paper_size} · ${row.color === "bw" ? "B&W" : "Colour"}`
     : "Invalid photo pack";
+}
+
+/** v2 owner rate is one photo; the item option records the exact count on its sheet. */
+export function customPhotoOption(
+  kind: PhotoKind,
+  count: number,
+  stock: PhotoPack["stock"],
+) {
+  return `photo:v2:${kind}:${count}:${stock}`;
+}
+export function photoSheetCounts(
+  kind: PhotoKind,
+  count: number,
+  paper: PhotoPaper,
+) {
+  if (!Number.isInteger(count) || count < 1 || count > 99)
+    throw Error("Enter a whole number from 1 to 99.");
+  const capacity = photoLayout(kind, 1, paper).capacity;
+  const sheets = Math.ceil(count / capacity);
+  if (sheets > 10)
+    throw Error(
+      `This size needs more than 10 sheets. Please split into orders of up to ${Math.min(99, capacity * 10)} photos.`,
+    );
+  return Array.from({ length: sheets }, (_, i) =>
+    Math.min(capacity, count - i * capacity),
+  );
+}
+export function isCustomPhoto(option: unknown) {
+  return (
+    typeof option === "string" &&
+    option.startsWith("photo:v2:") &&
+    !!parsePhotoOption(option)
+  );
 }

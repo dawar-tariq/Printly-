@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { OrderAcceptedAnimation } from "@/components/OrderAcceptedAnimation";
 import { PhotoPrintEditor } from "@/components/PhotoPrintEditor";
 import { PhotoPackRates } from "@/components/PhotoPackRates";
-import { photoOption, photoRates } from "@/lib/photo-packs";
+import { customPhotoOption, photoRates } from "@/lib/photo-packs";
 import type { RateRow } from "@/lib/pricing";
 const presets: RateRow[] = [
   {
@@ -12,9 +12,9 @@ const presets: RateRow[] = [
     color: "color",
     sides: "single",
     paper_gsm: 200,
-    option: photoOption({ kind: "passport", count: 5, stock: "photo" }),
+    option: customPhotoOption("passport", 1, "photo"),
     unit: "job",
-    price_paise: 5000,
+    price_paise: 1000,
   },
   {
     service: "print",
@@ -22,9 +22,9 @@ const presets: RateRow[] = [
     color: "bw",
     sides: "single",
     paper_gsm: 80,
-    option: photoOption({ kind: "passport", count: 5, stock: "normal" }),
+    option: customPhotoOption("passport", 1, "normal"),
     unit: "job",
-    price_paise: 2500,
+    price_paise: 500,
   },
   {
     service: "print",
@@ -32,7 +32,7 @@ const presets: RateRow[] = [
     color: "color",
     sides: "single",
     paper_gsm: 200,
-    option: photoOption({ kind: "full", count: 1, stock: "photo" }),
+    option: customPhotoOption("full", 1, "photo"),
     unit: "job",
     price_paise: 4000,
   },
@@ -50,8 +50,7 @@ export default function PhotoDemo() {
   return (
     <main className="mx-auto min-h-screen max-w-xl px-4 py-8">
       <p className="mb-3 rounded-xl bg-amber-50 p-3 text-xs font-bold text-amber-900">
-        PHOTO STUDIO DEMO · Sample prices only. No orders, payment or photo
-        upload to the server. Downloaded sheet is your finished output.
+        TEST PREVIEW · Sample prices. No payment or server photo uploads.
       </p>
       <div className="mb-4 flex gap-3">
         <button
@@ -64,7 +63,7 @@ export default function PhotoDemo() {
           className="btn min-h-11 border px-4"
           onClick={() => setTab("owner")}
         >
-          Owner pack settings
+          Owner prices
         </button>
       </div>
       {celebration && (
@@ -81,7 +80,16 @@ export default function PhotoDemo() {
       {tab === "customer" ? (
         <PhotoPrintEditor
           rates={photoRates(rows)}
-          onFinish={async (file) => {
+          onFinish={async (files) => {
+            const file = files[0].file;
+            for (const entry of files.slice(1)) {
+              const u = URL.createObjectURL(entry.file);
+              const link = document.createElement("a");
+              link.href = u;
+              link.download = entry.file.name;
+              link.click();
+              window.setTimeout(() => URL.revokeObjectURL(u), 60000);
+            }
             const url = URL.createObjectURL(file);
             const a = document.createElement("a");
             a.href = url;

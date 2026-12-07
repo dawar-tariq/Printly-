@@ -3,7 +3,7 @@ import { afterEach, it, expect, vi } from "vitest";
 import { cleanup, render, screen, fireEvent } from "@testing-library/react";
 import { PhotoPackRates } from "./PhotoPackRates";
 afterEach(cleanup);
-it("lets the owner add a five-photo pack without changing ordinary print rates", () => {
+it("lets the owner add a per-photo rate without changing ordinary print rates", () => {
   const add = vi.fn();
   render(
     <PhotoPackRates
@@ -13,19 +13,19 @@ it("lets the owner add a five-photo pack without changing ordinary print rates",
       disabled={false}
     />,
   );
-  fireEvent.click(screen.getByRole("button", { name: "Add photo pack" }));
+  fireEvent.click(screen.getByRole("button", { name: "Add photo option" }));
   expect(add).toHaveBeenCalledWith({
     service: "print",
     paper_size: "A4",
     color: "color",
     sides: "single",
     paper_gsm: 200,
-    option: "photo:v1:passport:5:photo",
+    option: "photo:v2:passport:1:photo",
     unit: "job",
-    price_paise: 5000,
+    price_paise: 1000,
   });
 });
-it("rejects an oversized full-photo pack visibly", () => {
+it("offers full-photo prices without locking customer quantity", () => {
   const add = vi.fn();
   render(
     <PhotoPackRates
@@ -38,7 +38,8 @@ it("rejects an oversized full-photo pack visibly", () => {
   fireEvent.change(screen.getByLabelText(/Photo size/), {
     target: { value: "full" },
   });
-  fireEvent.click(screen.getByRole("button", { name: "Add photo pack" }));
-  expect(add).not.toHaveBeenCalled();
-  expect(screen.getByRole("alert").textContent).toContain("does not fit");
+  fireEvent.click(screen.getByRole("button", { name: "Add photo option" }));
+  expect(add).toHaveBeenCalledWith(
+    expect.objectContaining({ option: "photo:v2:full:1:photo" }),
+  );
 });

@@ -86,3 +86,61 @@ describe("photo pack layout and billing", () => {
     ).toBe(false);
   });
 });
+
+import { customPhotoOption, photoSheetCounts } from "./photo-packs";
+it("supports each custom count and fills sheets without inventing photos", () => {
+  for (let n = 1; n <= 99; n++) {
+    const counts = photoSheetCounts("passport", n, "A4");
+    expect(counts.reduce((a, b) => a + b, 0)).toBe(n);
+    expect(counts.every((c) => c > 0 && c <= 30)).toBe(true);
+  }
+  expect(photoSheetCounts("passport", 31, "A4")).toEqual([30, 1]);
+});
+it("prices a custom count from the owner per-photo price, not an old pack price", () => {
+  const r = {
+    ...rate,
+    option: customPhotoOption("passport", 1, "photo"),
+    price_paise: 1200,
+  };
+  for (const n of [1, 2, 3, 4, 5, 6, 7, 8, 9, 30]) {
+    const q = computeQuote(
+      [
+        {
+          ...r,
+          option: customPhotoOption("passport", n, "photo"),
+          pages: 1,
+          copies: 1,
+        },
+      ],
+      [r],
+      { gstBps: 0 },
+    );
+    expect(q.totalPaise).toBe(1200 * n);
+    expect(q.lines[0].qty).toBe(n);
+  }
+});
+it("does not reinterpret an existing fixed-pack price as a per-photo price", () => {
+  expect(() =>
+    computeQuote(
+      [
+        {
+          ...rate,
+          option: customPhotoOption("passport", 7, "photo"),
+          copies: 1,
+          pages: 1,
+        },
+      ],
+      [rate],
+    ),
+  ).toThrow(/unavailable/);
+});
+it("bounds invalid quantities and rejects a per-photo rate stored with a fixed count", () => {
+  for (const n of [0, -1, 1.5, 100, NaN])
+    expect(() => photoSheetCounts("passport", n, "A4")).toThrow();
+  expect(
+    photoRateError({
+      ...rate,
+      option: customPhotoOption("passport", 5, "photo"),
+    }),
+  ).toContain("quantity 1");
+});

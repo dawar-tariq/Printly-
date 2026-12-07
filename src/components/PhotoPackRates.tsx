@@ -3,7 +3,8 @@ import { useState } from "react";
 import type { RateRow } from "@/lib/pricing";
 import {
   PHOTO_SIZES,
-  photoOption,
+  customPhotoOption,
+  isCustomPhoto,
   photoPackLabel,
   photoRateError,
   type PhotoKind,
@@ -21,22 +22,22 @@ export function PhotoPackRates({
   disabled: boolean;
 }) {
   const [kind, setKind] = useState<PhotoKind>("passport"),
-    [count, setCount] = useState(5),
     [stock, setStock] = useState<"photo" | "normal">("photo"),
     [paper, setPaper] = useState<PhotoPaper>("A4"),
     [color, setColor] = useState<"bw" | "color">("color"),
     [gsm, setGsm] = useState(200),
-    [price, setPrice] = useState("50"),
+    [price, setPrice] = useState("10"),
     [error, setError] = useState("");
   return (
     <div className="my-5 space-y-3 rounded-2xl border border-orange-200 bg-orange-50/50 p-4">
-      <h3 className="font-extrabold">Photo printing · fixed packs</h3>
+      <h3 className="font-extrabold">
+        Photo printing · customer chooses quantity
+      </h3>
       <p className="text-xs text-neutral-600">
-        Add a pack to offer the Photo printing service. Enable Print in shop
-        services too. One pack is one sheet containing the selected number of
-        individual photos. Only configured packs are offered; remove all packs
-        to disable this service. Normal/photo paper and B&W/colour each need
-        their own pack. Save rates below after changes.
+        Set the price for ONE photo for each size and paper option. Customers
+        can type their own quantity. Enable Print in shop services too, then
+        save rates. Existing fixed-pack prices are kept for reference, never
+        silently converted.
       </p>
       <div className="grid grid-cols-2 gap-3 text-xs">
         <label>
@@ -53,18 +54,6 @@ export function PhotoPackRates({
               </option>
             ))}
           </select>
-        </label>
-        <label>
-          Photos in pack
-          <input
-            className="input mt-1 w-full"
-            disabled={disabled}
-            type="number"
-            min="1"
-            max="99"
-            value={count}
-            onChange={(e) => setCount(Number(e.target.value))}
-          />
         </label>
         <label>
           Paper stock
@@ -116,7 +105,7 @@ export function PhotoPackRates({
           />
         </label>
         <label>
-          Pack price (₹)
+          Price per photo (₹)
           <input
             className="input mt-1 w-full"
             disabled={disabled}
@@ -145,7 +134,7 @@ export function PhotoPackRates({
             color,
             sides: "single",
             paper_gsm: gsm,
-            option: photoOption({ kind, count, stock }),
+            option: customPhotoOption(kind, 1, stock),
             unit: "job",
             price_paise: Math.round(Number(price) * 100),
           };
@@ -174,7 +163,7 @@ export function PhotoPackRates({
             )
           ) {
             setError(
-              "This pack already exists. Remove it first to replace its price.",
+              "This photo option already exists. Remove it first to replace its price.",
             );
             return;
           }
@@ -182,7 +171,7 @@ export function PhotoPackRates({
           setError("");
         }}
       >
-        Add photo pack
+        Add photo option
       </button>
       <ul className="space-y-2">
         {rows.map((r, i) =>
@@ -194,7 +183,12 @@ export function PhotoPackRates({
               <span>
                 {photoPackLabel(r)} · {r.paper_gsm} GSM
                 <br />
-                <strong>₹{(r.price_paise / 100).toFixed(2)} per pack</strong>
+                <strong>
+                  ₹{(r.price_paise / 100).toFixed(2)}{" "}
+                  {isCustomPhoto(r.option)
+                    ? "per photo"
+                    : "per legacy pack · not offered in new editor"}
+                </strong>
                 {photoRateError(r) && (
                   <span className="block text-red-700">
                     {photoRateError(r)}
@@ -207,16 +201,16 @@ export function PhotoPackRates({
                 onClick={() => onRemove(i)}
                 className="min-h-11 px-2 font-bold text-red-700"
               >
-                Remove pack
+                Remove option
               </button>
             </li>
           ) : null,
         )}
       </ul>
       <p className="text-[11px] text-neutral-500">
-        Packs must fit one sheet at full dimensions. No automatic shrinking or
-        extra blank slots. Print the supplied 300-DPI sheet on the matching
-        paper size without adding document copies.
+        Customers pay for the exact number of photos. Sheets fill at the
+        selected physical photo size, with no extra portraits added to fill
+        empty spaces.
       </p>
     </div>
   );

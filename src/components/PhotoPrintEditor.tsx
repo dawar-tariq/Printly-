@@ -6,6 +6,9 @@ import {
   parsePhotoOption,
   photoLayout,
   photoPackLabel,
+  PHOTO_SIZES,
+  photoSheetCounts,
+  customPhotoOption,
   type PhotoPaper,
 } from "@/lib/photo-packs";
 import type { RateRow } from "@/lib/pricing";
@@ -25,9 +28,17 @@ export function PhotoPrintEditor({
   disabled = false,
 }: {
   rates: RateRow[];
-  onFinish: (file: File, rate: RateRow) => Promise<void>;
+  onFinish: (files: { file: File; rate: RateRow }[]) => Promise<void>;
   disabled?: boolean;
 }) {
+  const [stage, setStage] = useState<1 | 2 | 3>(1);
+  const [quantity, setQuantity] = useState("1");
+  const [page, setPage] = useState(0);
+  const [editing, setEditing] = useState<"none" | "crop" | "manual" | "coat">(
+    "none",
+  );
+  const [backgroundRemoved, setBackgroundRemoved] = useState(false);
+  const portrait = useRef<HTMLCanvasElement | null>(null);
   const [rateIndex, setRateIndex] = useState(0),
     [source, setSource] = useState<HTMLCanvasElement | null>(null),
     [version, setVersion] = useState(0),
@@ -71,6 +82,20 @@ export function PhotoPrintEditor({
   } | null>(null);
   const rate = rates[rateIndex] ?? rates[0],
     pack = parsePhotoOption(rate?.option);
+  const count = Number(quantity);
+  let counts: number[] = [],
+    quantityError = "";
+  if (pack && rate)
+    try {
+      counts = photoSheetCounts(
+        pack.kind,
+        count,
+        rate.paper_size as PhotoPaper,
+      );
+    } catch (e) {
+      quantityError = (e as Error).message;
+    }
+  const shownPage = Math.min(page, Math.max(0, counts.length - 1));
   useEffect(
     () => () => {
       generation.current++;
@@ -79,7 +104,10 @@ export function PhotoPrintEditor({
   );
   useEffect(() => {
     setConfirmed(false);
-    if (!source || !mask.current || !rate || !pack) return;
+    if (!source || !mask.current || !rate || !pack || quantityError) {
+      sheet.current = null;
+      return;
+    }
     try {
       const p = renderPortrait(
         source,
@@ -90,11 +118,13 @@ export function PhotoPrintEditor({
         coat,
         rate.color === "bw",
       );
+      portrait.current = p;
       const s = renderPhotoSheet(
         p,
         pack.kind,
-        pack.count,
+        counts[shownPage],
         rate.paper_size as PhotoPaper,
+        96,
       );
       sheet.current = s;
       setPortraitUrl(p.toDataURL());
@@ -116,7 +146,19 @@ export function PhotoPrintEditor({
     } catch (e) {
       setError((e as Error).message);
     }
-  }, [source, version, crop, background, coat, rate, tool]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [
+    source,
+    version,
+    crop,
+    background,
+    coat,
+    rate,
+    tool,
+    quantity,
+    shownPage,
+    stage,
+    editing,
+  ]); // eslint-disable-line react-hooks/exhaustive-deps
   async function open(file: File) {
     if (busyRef.current) return;
     if (
@@ -155,6 +197,8 @@ export function PhotoPrintEditor({
       setCrop({ left: 0, right: 0, top: 0, bottom: 0 });
       setCoat({ style: "none", x: 0, y: 0.57, scale: 1 });
       setTool("crop");
+      setEditing("none");
+      setBackgroundRemoved(false);
       setVersion((v) => v + 1);
     } catch (e) {
       if (gen === generation.current) setError((e as Error).message);
@@ -183,7 +227,9 @@ export function PhotoPrintEditor({
       checkpoint();
       mask.current = result;
       setVersion((v) => v + 1);
-      setTool("restore");
+      setTool("crop");
+      setEditing("none");
+      setBackgroundRemoved(true);
     } catch (e) {
       if (gen === generation.current)
         setError(
@@ -280,136 +326,210 @@ export function PhotoPrintEditor({
     return <p>No photo packs are available from this shop.</p>;
   const layout = photoLayout(
     pack.kind,
-    pack.count,
+    counts[shownPage] ?? 1,
     rate.paper_size as PhotoPaper,
   );
+  const total = rate.price_paise * count;
+  async function finish() {
+    if (!portrait.current || quantityError || busyRef.current) return;
+    busyRef.current = true;
+    setBusy(true);
+    setError("");
+    try {
+      const output: { file: File; rate: RateRow }[] = [];
+      for (let i = 0; i < counts.length; i++) {
+        const c = renderPhotoSheet(
+          portrait.current,
+          pack!.kind,
+          counts[i],
+          rate.paper_size as PhotoPaper,
+        );
+        const blob = await photoSheetBlob(c);
+        c.width = c.height = 1;
+        if (blob.size > 25 * 1024 * 1024)
+          throw Error("The sheet is too large. Choose smaller paper.");
+        output.push({
+          file: new File(
+            [blob],
+            `Photos-${counts[i]}-${pack!.kind}-${pack!.stock}-${rate.paper_size}-sheet-${i + 1}-300dpi.png`,
+            { type: "image/png" },
+          ),
+          rate: {
+            ...rate,
+            option: customPhotoOption(pack!.kind, counts[i], pack!.stock),
+          },
+        });
+      }
+      await onFinish(output);
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      busyRef.current = false;
+      setBusy(false);
+    }
+  }
+  function go(next: 1 | 2 | 3) {
+    setEditing("none");
+    setStage(next);
+    setError("");
+  }
   return (
-    <section className="space-y-4 rounded-3xl border border-orange-100 bg-white p-4 shadow-sm">
-      <div>
-        <h1 className="text-2xl font-extrabold">Photo printing studio</h1>
-        <p className="mt-2 text-sm text-neutral-600">
-          Choose a shop pack, upload a portrait, then edit and check the exact
-          print sheet.
-        </p>
+    <section
+      className="relative rounded-3xl border border-orange-100 bg-white p-4 shadow-sm"
+      aria-label="Photo printing studio"
+    >
+      <div className="mb-4 flex items-center justify-between">
+        <h1 className="text-xl font-extrabold">Print your photos</h1>
+        <span className="text-xs text-neutral-500">{stage} of 3</span>
       </div>
-      <label className="block text-sm font-bold">
-        Photo size, copies & paper
-        <select
-          aria-label="Photo pack"
-          disabled={locked}
-          className="input mt-2 w-full"
-          value={rateIndex}
-          onChange={(e) => {
-            setRateIndex(Number(e.target.value));
-            setError("");
-          }}
-        >
-          {rates.map((r, i) => (
-            <option key={i} value={i}>
-              {photoPackLabel(r)} · ₹{(r.price_paise / 100).toFixed(2)} / pack
-            </option>
-          ))}
-        </select>
-      </label>
-      <p className="text-xs text-neutral-500">
-        Pack includes {pack.count} individual photo{pack.count === 1 ? "" : "s"}{" "}
-        on one {rate.paper_size} sheet, {rate.paper_gsm} GSM. Taxes/rush, if
-        applicable, are shown at checkout.
-      </p>
-      <label className="block rounded-2xl border-2 border-dashed border-orange-200 p-4 text-sm font-bold">
-        {source ? "Replace photo" : "Upload a photo"}
-        <input
-          aria-label="Upload portrait"
-          className="mt-2 block w-full text-xs"
-          disabled={locked}
-          type="file"
-          accept="image/jpeg,image/png"
-          onChange={(e) => {
-            const f = e.target.files?.[0];
-            if (f) void open(f);
-            e.target.value = "";
-          }}
-        />
-      </label>
-      {error && (
+      <nav
+        aria-label="Photo order steps"
+        className="mb-4 grid grid-cols-3 gap-2"
+      >
+        {(["Photo & copies", "Quick edits", "Preview"] as const).map(
+          (title, i) => (
+            <button
+              type="button"
+              key={title}
+              disabled={locked || (i > 0 && (!source || !!quantityError))}
+              aria-current={stage === i + 1 ? "step" : undefined}
+              onClick={() => go((i + 1) as 1 | 2 | 3)}
+              className={`min-h-11 rounded-xl px-2 text-xs font-bold ${stage === i + 1 ? "bg-orange-600 text-white" : "bg-neutral-100 text-neutral-500"}`}
+            >
+              {i + 1}. {title}
+            </button>
+          ),
+        )}
+      </nav>
+      {(error || quantityError) && (
         <p
           role="alert"
-          className="rounded-xl bg-red-50 p-3 text-sm text-red-800"
+          className="mb-3 rounded-xl bg-red-50 p-3 text-sm text-red-800"
         >
-          {error}
+          {error || quantityError}
         </p>
       )}
       {busy && (
-        <p role="status" className="text-sm text-orange-700">
-          Processing… Background removal runs on this device; the first use
-          downloads the local model.
+        <p role="status" className="mb-3 text-sm font-bold text-orange-700">
+          {stage === 2 ? "Cleaning the background…" : "Preparing your photos…"}
         </p>
       )}
-      {source && (
-        <>
-          <div className="flex flex-wrap gap-2">
-            <button
-              type="button"
-              className="btn btn-primary min-h-11 px-3 text-xs"
-              disabled={locked}
-              onClick={() => void removeBackground()}
-            >
-              Remove background automatically
-            </button>
-            {(["crop", "select", "erase", "restore", "coat"] as const).map(
-              (t) => (
-                <button
-                  type="button"
-                  key={t}
-                  disabled={locked || (t === "coat" && coat.style === "none")}
-                  aria-pressed={tool === t}
-                  className={`min-h-11 rounded-xl border px-3 text-xs font-bold ${tool === t ? "border-orange-600 bg-orange-50" : "border-neutral-200"}`}
-                  onClick={() => setTool(t)}
-                >
-                  {
-                    {
-                      crop: "Crop photo",
-                      select: "Tap background to remove",
-                      erase: "Erase area",
-                      restore: "Restore area",
-                      coat: "Move coat",
-                    }[t]
-                  }
-                </button>
-              ),
+      {stage === 1 && (
+        <div className="space-y-4">
+          <label className="block cursor-pointer rounded-2xl border-2 border-dashed border-orange-200 bg-orange-50/50 p-4 text-center text-sm font-bold">
+            {source ? (
+              <>
+                <img
+                  src={portraitUrl || sourceUrl}
+                  alt="Selected photo"
+                  className="mx-auto mb-2 max-h-32 rounded-lg"
+                />
+                Change photo
+              </>
+            ) : (
+              "＋ Choose your photo"
             )}
-          </div>
-          <p className="text-xs text-neutral-500">
-            {tool === "crop"
-              ? "Drag the crop corners directly on your photo. The final portrait preview below shows the exact aspect ratio."
-              : tool === "select"
-                ? "Tap a connected background colour to remove it. Undo if it selects part of the person."
-                : tool === "coat"
-                  ? "Drag the coat on the portrait preview to line it up with the neck."
-                  : "Paint directly on the photo to erase or restore an area. Use Undo to correct a stroke."}
-          </p>
-          {(tool === "erase" || tool === "restore") && (
-            <label className="text-xs">
-              Brush size
-              <select
-                aria-label="Brush size"
-                className="input ml-2"
-                value={brush}
-                onChange={(e) => setBrush(Number(e.target.value))}
-              >
-                {[12, 35, 70, 120].map((n) => (
-                  <option key={n}>{n}</option>
-                ))}
-              </select>
+            <input
+              aria-label="Upload portrait"
+              className="sr-only"
+              disabled={locked}
+              type="file"
+              accept="image/jpeg,image/png"
+              onChange={(e) => {
+                const file = e.target.files?.[0];
+                if (file) void open(file);
+                e.target.value = "";
+              }}
+            />
+          </label>
+          <label className="block text-sm font-bold">
+            Photo & paper
+            <select
+              aria-label="Photo and paper"
+              disabled={locked}
+              className="input mt-2 w-full"
+              value={rateIndex}
+              onChange={(e) => {
+                setRateIndex(Number(e.target.value));
+                setPage(0);
+                setError("");
+              }}
+            >
+              {rates.map((r, i) => {
+                const p = parsePhotoOption(r.option)!;
+                return (
+                  <option key={i} value={i}>
+                    {p.kind === "passport"
+                      ? "Passport (35 × 45 mm)"
+                      : "Full photo (4 × 6 in)"}{" "}
+                    · {p.stock === "photo" ? "Photo paper" : "Normal paper"} ·{" "}
+                    {r.color === "bw" ? "B&W" : "Colour"} · {r.paper_size} /{" "}
+                    {r.paper_gsm} GSM
+                  </option>
+                );
+              })}
+            </select>
+          </label>
+          <div>
+            <label htmlFor="photo-quantity" className="block text-sm font-bold">
+              How many photos?
             </label>
-          )}
-          {tool !== "coat" && (
+            <div className="mt-2 flex items-center gap-3">
+              <button
+                type="button"
+                aria-label="One fewer photo"
+                disabled={locked || count <= 1}
+                onClick={() => setQuantity(String(Math.max(1, count - 1)))}
+                className="h-12 w-12 shrink-0 rounded-xl border text-2xl"
+              >
+                −
+              </button>
+              <input
+                id="photo-quantity"
+                aria-describedby="quantity-help"
+                type="number"
+                inputMode="numeric"
+                min="1"
+                max="99"
+                value={quantity}
+                disabled={locked}
+                onChange={(e) => {
+                  setQuantity(e.target.value);
+                  setPage(0);
+                }}
+                className="input h-12 !w-24 min-w-0 text-center text-xl font-extrabold"
+              />
+              <button
+                type="button"
+                aria-label="One more photo"
+                disabled={locked || count >= 99}
+                onClick={() => setQuantity(String(Math.min(99, count + 1)))}
+                className="h-12 w-12 shrink-0 rounded-xl border text-2xl"
+              >
+                +
+              </button>
+              <span className="text-xs text-neutral-500">
+                ₹{(rate.price_paise / 100).toFixed(2)} each
+              </span>
+            </div>
+            <p id="quantity-help" className="mt-2 text-xs text-neutral-500">
+              Type any whole number from 1–99. No fixed packs. Larger quantities
+              fill more sheets, not extra copies of the whole sheet.
+            </p>
+          </div>
+        </div>
+      )}
+      {stage === 2 && (
+        <div className="space-y-3">
+          <p className="text-xs text-neutral-500">
+            Happy with your photo? Skip editing and continue.
+          </p>
+          {editing === "crop" || editing === "manual" ? (
             <div
-              className="relative mx-auto max-w-sm overflow-hidden rounded-xl border"
+              className="relative mx-auto max-w-[260px] overflow-hidden rounded-xl border bg-neutral-100"
               style={{
-                aspectRatio: `${source.width}/${source.height}`,
-                background:
-                  "repeating-conic-gradient(#eee 0% 25%,white 0% 50%) 0 / 18px 18px",
+                aspectRatio: `${source?.width}/${source?.height}`,
+                width: `min(260px, calc(40vh * ${(source?.width ?? 1) / (source?.height ?? 1)}))`,
               }}
               onPointerDown={down}
               onPointerMove={move}
@@ -425,19 +545,18 @@ export function PhotoPrintEditor({
             >
               <img
                 src={sourceUrl}
-                alt="Original portrait for editing"
-                className="pointer-events-none block w-full"
-                style={{ opacity: tool === "crop" ? 1 : 0 }}
+                alt="Photo editing area"
+                className="pointer-events-none w-full"
+                style={{ opacity: editing === "crop" ? 1 : 0 }}
               />
               <canvas
                 ref={preview}
                 className="pointer-events-none absolute inset-0 h-full w-full"
-                style={{ display: tool === "crop" ? "none" : "block" }}
+                style={{ display: editing === "manual" ? "block" : "none" }}
               />
-              {tool === "crop" && (
+              {editing === "crop" ? (
                 <DragCrop margins={crop} onChange={setCrop} disabled={locked} />
-              )}
-              {tool !== "crop" && (
+              ) : (
                 <span
                   aria-hidden="true"
                   className="absolute inset-0"
@@ -445,110 +564,11 @@ export function PhotoPrintEditor({
                 />
               )}
             </div>
-          )}
-          <div className="flex flex-wrap gap-3">
-            <button
-              type="button"
-              className="min-h-11 text-xs font-bold underline"
-              disabled={locked || !undo.current.length}
-              onClick={() => {
-                mask
-                  .current!.getContext("2d")!
-                  .putImageData(undo.current.pop()!, 0, 0);
-                setVersion((v) => v + 1);
-              }}
-            >
-              Undo background edit
-            </button>
-            <button
-              type="button"
-              className="min-h-11 text-xs font-bold underline"
-              disabled={locked}
-              onClick={() => {
-                checkpoint();
-                const m = mask.current!;
-                m.getContext("2d")!.clearRect(0, 0, m.width, m.height);
-                m.getContext("2d")!.fillStyle = "white";
-                m.getContext("2d")!.fillRect(0, 0, m.width, m.height);
-                setVersion((v) => v + 1);
-              }}
-            >
-              Restore original background
-            </button>
-          </div>
-          <div className="grid grid-cols-2 gap-3">
-            <label className="text-xs font-bold">
-              Background
-              <select
-                className="input mt-1 w-full"
-                disabled={locked}
-                value={background}
-                onChange={(e) => setBackground(e.target.value)}
-              >
-                <option value="#ffffff">White</option>
-                <option value="#82b8e7">Blue</option>
-                <option value="#d83b3b">Red</option>
-                <option value="#000000">Black</option>
-              </select>
-            </label>
-            <label className="text-xs font-bold">
-              Clothing overlay
-              <select
-                className="input mt-1 w-full"
-                disabled={locked}
-                value={coat.style}
-                onChange={(e) => {
-                  setCoat({ ...coat, style: e.target.value as Coat["style"] });
-                  setTool(e.target.value === "none" ? "crop" : "coat");
-                }}
-              >
-                <option value="none">Keep original clothes</option>
-                <option value="navy">Navy coat & tie</option>
-                <option value="black">Black coat & tie</option>
-              </select>
-            </label>
-          </div>
-          {coat.style !== "none" && (
-            <div className="flex items-center gap-3 text-xs">
-              <button
-                type="button"
-                disabled={locked}
-                className="btn min-h-11 border px-3"
-                onClick={() =>
-                  setCoat({ ...coat, scale: Math.max(0.4, coat.scale - 0.05) })
-                }
-              >
-                Smaller coat
-              </button>
-              <button
-                type="button"
-                disabled={locked}
-                className="btn min-h-11 border px-3"
-                onClick={() =>
-                  setCoat({ ...coat, scale: Math.min(2, coat.scale + 0.05) })
-                }
-              >
-                Larger coat
-              </button>
-              <button
-                type="button"
-                disabled={locked}
-                className="min-h-11 underline"
-                onClick={() => setCoat({ ...coat, x: 0, y: 0.57, scale: 1 })}
-              >
-                Reset coat
-              </button>
-            </div>
-          )}
-          <div>
-            <h2 className="mb-2 text-sm font-bold">
-              Finished portrait ·{" "}
-              {rate.color === "bw" ? "Black & white" : "Colour"}
-            </h2>
+          ) : (
             <div
-              className="relative mx-auto w-44 touch-none overflow-hidden rounded border"
-              onPointerDown={tool === "coat" ? down : undefined}
-              onPointerMove={tool === "coat" ? move : undefined}
+              className="relative mx-auto w-44 touch-none overflow-hidden rounded-xl border bg-neutral-50"
+              onPointerDown={editing === "coat" ? down : undefined}
+              onPointerMove={editing === "coat" ? move : undefined}
               onPointerUp={() => {
                 gesture.current = null;
               }}
@@ -558,87 +578,342 @@ export function PhotoPrintEditor({
             >
               <img
                 src={portraitUrl || undefined}
-                alt="Exact edited portrait"
-                className="pointer-events-none w-full"
+                alt="Your finished portrait"
+                className="pointer-events-none max-h-[36vh] w-full object-contain"
               />
             </div>
+          )}
+          <div className="grid grid-cols-3 gap-2">
+            <button
+              type="button"
+              disabled={locked}
+              className="min-h-12 rounded-xl bg-orange-600 px-2 text-xs font-bold text-white"
+              onClick={() => void removeBackground()}
+            >
+              {backgroundRemoved
+                ? "Clean background again"
+                : "Remove background"}
+            </button>
+            <button
+              type="button"
+              disabled={locked}
+              className="min-h-12 rounded-xl border text-xs font-bold"
+              onClick={() => {
+                setEditing(editing === "crop" ? "none" : "crop");
+                setTool("crop");
+              }}
+            >
+              Crop
+            </button>
+            <button
+              type="button"
+              disabled={locked}
+              className="min-h-12 rounded-xl border text-xs font-bold"
+              onClick={() => {
+                setEditing(editing === "coat" ? "none" : "coat");
+                setTool("coat");
+              }}
+            >
+              Clothes
+            </button>
           </div>
-          {lowResolution && (
-            <p className="rounded-xl bg-amber-50 p-3 text-xs text-amber-900">
-              This crop may look soft when printed. Upload a sharper photo or
-              crop less tightly.
+          {editing === "crop" && (
+            <p className="text-xs text-neutral-500">
+              Drag the photo corners.{" "}
+              <button
+                type="button"
+                className="min-h-11 px-2 font-bold text-orange-700"
+                onClick={() => setEditing("none")}
+              >
+                Done cropping ✓
+              </button>
             </p>
           )}
-          <div>
-            <h2 className="text-sm font-bold">
-              Print-sheet preview · exactly {pack.count} photos
-            </h2>
-            <p className="my-2 text-xs text-neutral-500">
-              {rate.paper_size} · {layout.width} × {layout.height} mm · up to{" "}
-              {layout.columns} photos per row · {layout.rows} row
-              {layout.rows === 1 ? "" : "s"} · 5 mm margins / 3 mm gaps
+          {backgroundRemoved && (
+            <div className="flex items-center justify-center gap-3">
+              <span className="text-xs">Background</span>
+              {[
+                ["#ffffff", "White"],
+                ["#82b8e7", "Blue"],
+                ["#d83b3b", "Red"],
+                ["#000000", "Black"],
+              ].map(([value, label]) => (
+                <button
+                  type="button"
+                  key={value}
+                  aria-label={`${label} background`}
+                  aria-pressed={background === value}
+                  disabled={locked}
+                  onClick={() => setBackground(value)}
+                  className={`h-10 w-10 rounded-full border-2 ${background === value ? "ring-2 ring-orange-500 ring-offset-2" : ""}`}
+                  style={{ backgroundColor: value }}
+                />
+              ))}
+            </div>
+          )}
+          {editing === "coat" && (
+            <div className="space-y-2 rounded-xl bg-neutral-50 p-3">
+              <div className="flex gap-2">
+                {(["none", "navy", "black"] as const).map((style) => (
+                  <button
+                    type="button"
+                    key={style}
+                    disabled={locked}
+                    aria-pressed={coat.style === style}
+                    className="min-h-11 flex-1 rounded-xl border px-2 text-xs font-bold"
+                    onClick={() => setCoat({ ...coat, style })}
+                  >
+                    {style === "none"
+                      ? "Original"
+                      : style === "navy"
+                        ? "Navy coat"
+                        : "Black coat"}
+                  </button>
+                ))}
+              </div>
+              {coat.style !== "none" && (
+                <>
+                  <p className="text-xs text-neutral-500">
+                    Drag the coat to the neck. Use − / ＋ to adjust its size.
+                  </p>
+                  <div className="flex justify-center gap-4">
+                    <button
+                      type="button"
+                      aria-label="Smaller coat"
+                      disabled={locked}
+                      className="h-11 w-11 rounded-xl border"
+                      onClick={() =>
+                        setCoat({
+                          ...coat,
+                          scale: Math.max(0.4, coat.scale - 0.05),
+                        })
+                      }
+                    >
+                      −
+                    </button>
+                    <button
+                      type="button"
+                      aria-label="Larger coat"
+                      disabled={locked}
+                      className="h-11 w-11 rounded-xl border"
+                      onClick={() =>
+                        setCoat({
+                          ...coat,
+                          scale: Math.min(2, coat.scale + 0.05),
+                        })
+                      }
+                    >
+                      +
+                    </button>
+                    <button
+                      type="button"
+                      disabled={locked}
+                      className="text-xs font-bold"
+                      onClick={() => setEditing("none")}
+                    >
+                      Done ✓
+                    </button>
+                  </div>
+                </>
+              )}
+            </div>
+          )}
+          <details
+            onToggle={(e) => {
+              if (!e.currentTarget.open && editing === "manual")
+                setEditing("none");
+            }}
+          >
+            <summary className="cursor-pointer py-3 text-center text-xs text-neutral-500">
+              Fine-tune edges (optional)
+            </summary>
+            <div className="space-y-2 rounded-xl bg-neutral-50 p-3">
+              <p className="text-xs text-neutral-500">
+                Only if needed: select an area to erase, or paint missing edges
+                back.
+              </p>
+              <div className="flex flex-wrap gap-2">
+                {(["select", "erase", "restore"] as const).map((t) => (
+                  <button
+                    type="button"
+                    key={t}
+                    disabled={locked}
+                    aria-pressed={editing === "manual" && tool === t}
+                    className="min-h-11 rounded-lg border px-3 text-xs"
+                    onClick={() => {
+                      setTool(t);
+                      setEditing("manual");
+                    }}
+                  >
+                    {t === "select"
+                      ? "Tap to erase"
+                      : t === "erase"
+                        ? "Erase brush"
+                        : "Restore brush"}
+                  </button>
+                ))}
+                <button
+                  type="button"
+                  disabled={locked || !undo.current.length}
+                  className="min-h-11 px-2 text-xs underline"
+                  onClick={() => {
+                    mask
+                      .current!.getContext("2d")!
+                      .putImageData(undo.current.pop()!, 0, 0);
+                    setVersion((v) => v + 1);
+                  }}
+                >
+                  Undo
+                </button>
+                <button
+                  type="button"
+                  disabled={locked}
+                  className="min-h-11 px-2 text-xs underline"
+                  onClick={() => {
+                    checkpoint();
+                    const m = mask.current!;
+                    m.getContext("2d")!.clearRect(0, 0, m.width, m.height);
+                    m.getContext("2d")!.fillStyle = "white";
+                    m.getContext("2d")!.fillRect(0, 0, m.width, m.height);
+                    setBackgroundRemoved(false);
+                    setVersion((v) => v + 1);
+                  }}
+                >
+                  Original background
+                </button>
+              </div>
+              {editing === "manual" && (
+                <label className="text-xs">
+                  Brush size{" "}
+                  <select
+                    aria-label="Brush size"
+                    disabled={locked}
+                    value={brush}
+                    onChange={(e) => setBrush(Number(e.target.value))}
+                    className="input"
+                  >
+                    {[12, 35, 70, 120].map((n) => (
+                      <option key={n}>{n}</option>
+                    ))}
+                  </select>
+                </label>
+              )}
+            </div>
+          </details>
+          {lowResolution && (
+            <p className="text-xs text-amber-800">
+              This photo may print a little soft. A sharper photo will look
+              better.
             </p>
-            <img
-              src={sheetUrl || undefined}
-              alt={`Finished ${rate.paper_size} sheet with exactly ${pack.count} photos in ${layout.rows} rows`}
-              className="w-full border bg-white shadow"
-            />
-          </div>
-          <p className="text-xs text-neutral-500">
-            Photo-paper/B&W options are decided by the shop. Choose another pack
-            above to change them. Background and clothing changes may not be
-            accepted for official documents—check the issuing authority’s
-            requirements.
+          )}
+        </div>
+      )}
+      {stage === 3 && (
+        <div className="space-y-3">
+          <h2 className="text-center text-lg font-extrabold">
+            Exactly {count} photos · {counts.length} sheet
+            {counts.length === 1 ? "" : "s"}
+          </h2>
+          <img
+            src={sheetUrl || undefined}
+            alt={`Sheet ${shownPage + 1} with exactly ${counts[shownPage]} photos`}
+            className="mx-auto max-h-[42vh] border object-contain shadow-sm"
+          />
+          {counts.length > 1 && (
+            <div className="flex items-center justify-center gap-4">
+              <button
+                type="button"
+                aria-label="Previous sheet"
+                disabled={locked || shownPage === 0}
+                className="h-11 w-11 rounded-xl border"
+                onClick={() => setPage(shownPage - 1)}
+              >
+                ←
+              </button>
+              <span className="text-xs">
+                Sheet {shownPage + 1} / {counts.length}
+              </span>
+              <button
+                type="button"
+                aria-label="Next sheet"
+                disabled={locked || shownPage >= counts.length - 1}
+                className="h-11 w-11 rounded-xl border"
+                onClick={() => setPage(shownPage + 1)}
+              >
+                →
+              </button>
+            </div>
+          )}
+          <p className="text-center text-xs text-neutral-500">
+            {PHOTO_SIZES[pack.kind].label} ·{" "}
+            {pack.stock === "photo" ? "Photo paper" : "Normal paper"} ·{" "}
+            {rate.paper_size} · {rate.color === "bw" ? "B&W" : "Colour"}
           </p>
-          <label className="flex gap-2 text-xs leading-relaxed">
+          <p className="text-center text-xs text-neutral-500">
+            Only these {count} photos will be printed. Empty space stays empty.
+          </p>
+          <label className="flex items-start gap-2 rounded-xl bg-orange-50 p-3 text-xs">
             <input
               type="checkbox"
               disabled={locked}
               checked={confirmed}
               onChange={(e) => setConfirmed(e.target.checked)}
             />
-            I checked the crop, background, coat alignment and photo count. Send
-            this finished sheet to the shop, not my original upload.
+            This preview looks right. Use these edited photos.
           </label>
+        </div>
+      )}
+      <footer className="sticky bottom-0 z-10 -mx-4 -mb-4 mt-4 rounded-b-3xl border-t bg-white/95 p-4 backdrop-blur">
+        <div className="mb-3 flex items-center justify-between text-sm">
+          <span>
+            {quantityError
+              ? "Choose quantity"
+              : `${count} photo${count === 1 ? "" : "s"} · ${counts.length} sheet${counts.length === 1 ? "" : "s"}`}
+          </span>
+          <strong>
+            {quantityError ? "—" : `₹${(total / 100).toFixed(2)}`}
+            <span className="ml-1 text-[10px] font-normal text-neutral-500">
+              + applicable tax
+            </span>
+          </strong>
+        </div>
+        <div className="flex gap-2">
+          {stage > 1 && (
+            <button
+              type="button"
+              disabled={locked}
+              className="min-h-12 rounded-xl border px-4 text-sm font-bold"
+              onClick={() => go((stage - 1) as 1 | 2)}
+            >
+              Back
+            </button>
+          )}
           <button
             type="button"
-            className="btn btn-primary min-h-12 w-full"
-            disabled={locked || !confirmed}
-            onClick={async () => {
-              if (!sheet.current || busyRef.current) return;
-              busyRef.current = true;
-              setBusy(true);
-              setError("");
-              try {
-                const b = await photoSheetBlob(sheet.current);
-                if (b.size > 25 * 1024 * 1024)
-                  throw Error(
-                    "Print sheet is too large. Try a smaller paper size.",
-                  );
-                await onFinish(
-                  new File(
-                    [b],
-                    `Photo-pack-${pack.count}-${pack.kind}-${pack.stock}-${rate.paper_size}-300dpi.png`,
-                    { type: "image/png" },
-                  ),
-                  rate,
-                );
-              } catch (e) {
-                setError((e as Error).message);
-              } finally {
-                busyRef.current = false;
-                setBusy(false);
-              }
-            }}
+            disabled={
+              locked ||
+              !source ||
+              !!quantityError ||
+              (stage === 3 && !confirmed)
+            }
+            className="btn btn-primary min-h-12 flex-1"
+            onClick={() =>
+              stage === 3 ? void finish() : go((stage + 1) as 2 | 3)
+            }
           >
-            Use this print sheet →
+            {busy
+              ? "Please wait…"
+              : stage === 1
+                ? "Continue →"
+                : stage === 2
+                  ? "See print preview →"
+                  : "Use these photos →"}
           </button>
-        </>
-      )}
-      <p className="text-[11px] text-neutral-500">
-        Editing stays on your device. Only the finished sheet is uploaded when
-        you continue. Portrait segmentation by MediaPipe (Apache 2.0); not a
-        guarantee of official passport-photo compliance.
+        </div>
+      </footer>
+      <p className="mt-7 text-center text-[10px] text-neutral-400">
+        Edits stay on this device until you continue. Check official photo
+        requirements before using backgrounds or clothes edits.
       </p>
     </section>
   );

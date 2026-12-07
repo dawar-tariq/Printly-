@@ -1,4 +1,4 @@
-import { parsePhotoOption, photoRateError, photoPackLabel } from './photo-packs';
+import { parsePhotoOption, photoRateError, photoPackLabel, isCustomPhoto, customPhotoOption, photoLayout, type PhotoPaper } from './photo-packs';
 /** Printly pricing engine — pure, integer-paise, half-up rounding. */
 import { duplexSheets } from '@/lib/duplex';
 
@@ -76,7 +76,10 @@ export function ratesOverlapAtEqualPriority(a: RateRow, b: RateRow): boolean {
 export function findRate(item: ItemSpec, card: RateRow[]): RateRow {
   if (item.option?.startsWith('photo:')) {
     if (!parsePhotoOption(item.option) || item.service !== 'print' || item.copies !== 1 || item.pages !== 1 || item.sides !== 'single') throw new PricingError('A photo pack is one finished sheet. Do not multiply document copies or pages.');
-    const exact = card.filter(r => r.service === item.service && r.option === item.option && OPTION_DIM_KEYS.every(k => r[k] === item[k]));
+    const pack = parsePhotoOption(item.option)!;
+    const rateOption = isCustomPhoto(item.option) ? customPhotoOption(pack.kind, 1, pack.stock) : item.option;
+    try { photoLayout(pack.kind, pack.count, item.paper_size as PhotoPaper); } catch { throw new PricingError('The photo count does not fit the uploaded sheet.'); }
+    const exact = card.filter(r => r.service === item.service && r.option === rateOption && OPTION_DIM_KEYS.every(k => r[k] === item[k]));
     if (exact.length !== 1 || photoRateError(exact[0])) throw new PricingError('This photo pack is unavailable or has changed. Please choose a current shop pack.');
     return exact[0];
   }
@@ -128,7 +131,7 @@ export function computeQuote(
   const lines: QuoteLine[] = items.map((item) => {
     if (!Number.isInteger(item.copies) || !Number.isInteger(item.pages) || item.copies < 1 || item.pages < 1) throw new PricingError('copies and pages must be whole numbers ≥ 1');
     const rate = findRate(item, card);
-    const qty = qtyFor(item, rate.unit);
+    const qty = isCustomPhoto(item.option) ? parsePhotoOption(item.option)!.count : qtyFor(item, rate.unit);
     checkedPaise(rate.price_paise);
     const lineTotalPaise = checkedPaise(rate.price_paise * qty);
     return {
@@ -149,7 +152,7 @@ export function computeQuote(
 }
 
 function lineDescription(item: ItemSpec, unit: RateRow['unit']): string {
-  if (parsePhotoOption(item.option)) return `Photo pack — ${photoPackLabel(item)} (1 finished sheet)`;
+  if (parsePhotoOption(item.option)) return `Photo printing — ${photoPackLabel(item)} (1 finished sheet)`;
   if (item.service === 'bind') return `Binding — ${item.option ?? 'none'}`;
   if (item.service === 'laminate') return `Lamination ${item.paper_size ?? ''}`.trim();
   const bits = [

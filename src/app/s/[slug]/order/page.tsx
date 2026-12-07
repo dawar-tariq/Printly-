@@ -1,6 +1,6 @@
 'use client';
 import { PhotoPrintEditor } from '@/components/PhotoPrintEditor';
-import { photoRates, photoPackLabel } from '@/lib/photo-packs';
+import { photoRates, photoPackLabel, parsePhotoOption } from '@/lib/photo-packs';
 import type { RateRow as PhotoRate } from '@/lib/pricing';
 import { UpiProviderLogos } from '@/components/UpiProviderLogos';
 import { CustomerRazorpayTestCheckout } from '@/components/CustomerRazorpayTestCheckout';
@@ -82,6 +82,7 @@ function OrderWizardForShop({ slug }: { slug: string }) {
   const [shopData, setShopData] = useState<ShopPublic | null>(null);
   const [step, setStep] = useState<Step>('service');
   const [photoRate, setPhotoRate] = useState<PhotoRate | null>(null);
+  const [photoTotal, setPhotoTotal] = useState(0);
   const [photoPreview, setPhotoPreview] = useState('');
   const [service, setService] = useState<Service | null>(null);
   const [shopLoading, setShopLoading] = useState(true);
@@ -651,15 +652,19 @@ function OrderWizardForShop({ slug }: { slug: string }) {
           </section>
         )}
 
-        {service === 'photo' && (step === 'photo' || step === 'checkout') && <div hidden={step !== 'photo'}><PhotoPrintEditor rates={photoRates(shopData?.rateCard ?? [])} disabled={busy || step !== 'photo' || !shopData?.accepting_orders} onFinish={async (file, rate) => {
+        {service === 'photo' && (step === 'photo' || step === 'checkout') && <div hidden={step !== 'photo'}><PhotoPrintEditor rates={photoRates(shopData?.rateCard ?? [])} disabled={busy || step !== 'photo' || !shopData?.accepting_orders} onFinish={async (sheets) => {
           setBusy(true);
           try {
             for (const old of files) { if (!await removeFile(old)) throw new Error('Could not replace the previous sheet. Retry removing it before continuing.'); }
-            const fileId = await uploadOne(file);
-            if (!fileId || !draft.current.id) throw new Error('Could not upload the print sheet. Please retry.');
-            const response = await fetch(`/api/orders/${draft.current.id}/items`, {method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({items:[{file_id:fileId,service:'print',paper_size:rate.paper_size,color:rate.color,sides:'single',paper_gsm:rate.paper_gsm,option:rate.option,copies:1,pages:1}]})});
+            const items: Array<Record<string,unknown>> = [];
+            for (const {file,rate} of sheets) {
+              const fileId = await uploadOne(file);
+              if (!fileId || !draft.current.id) throw new Error('Could not upload the photo sheet. Please retry.');
+              items.push({file_id:fileId,service:'print',paper_size:rate.paper_size,color:rate.color,sides:'single',paper_gsm:rate.paper_gsm,option:rate.option,copies:1,pages:1});
+            }
+            const response = await fetch(`/api/orders/${draft.current.id}/items`, {method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({items})});
             if (!response.ok) { const data = await response.json().catch(()=>({})); throw new Error(data?.error?.message ?? 'Could not save the selected photo pack.'); }
-            setPhotoRate(rate);setPhotoPreview(URL.createObjectURL(file));setStep('checkout');
+            setPhotoTotal(sheets.reduce((sum,sheet)=>sum+(parsePhotoOption(sheet.rate.option)?.count??0),0));setPhotoRate(sheets[0].rate);setPhotoPreview(URL.createObjectURL(sheets[0].file));setStep('checkout');
           } finally { setBusy(false); }
         }} /></div>}
         {/* STEP 2 — files */}
@@ -848,7 +853,7 @@ function OrderWizardForShop({ slug }: { slug: string }) {
           <section>
             <h1 className="text-2xl font-extrabold tracking-tight">{t.almostThere}</h1>
             <p className="text-sm text-neutral-500 mt-1">{t.contactDetails}</p>
-            {service === 'photo' && photoRate && <div className="card mt-4 p-4"><p className="text-xs font-bold">{photoPackLabel(photoRate)} · one finished sheet</p>{photoPreview && <img src={photoPreview} alt="The exact finished photo sheet sent to the shop" className="mt-3 w-full border"/>}<p className="mt-2 text-xs text-neutral-500">The shop receives this layout, not your original portrait. Print on the specified sheet at 100% / actual size.</p></div>}
+            {service === 'photo' && photoRate && <div className="card mt-4 p-4"><p className="text-xs font-bold">{photoTotal} photos · {files.length} finished sheet{files.length===1?'':'s'}</p>{photoPreview && <img src={photoPreview} alt="First finished photo sheet sent to the shop" className="mt-3 w-full border"/>}<p className="mt-2 text-xs text-neutral-500">The shop receives all finished sheets, not your original portrait. This image shows the first sheet. Print on the specified sheet at 100% / actual size.</p></div>}
 
             <fieldset disabled={busy || recoveryPossible} className="card mt-4 p-4 space-y-3">
               <div><label className="label">{t.name} *<input value={name} onChange={(e) => setName(e.target.value)} className="input" placeholder="e.g. Aisha Khan" autoComplete="name" maxLength={80} /></label></div>
@@ -882,7 +887,7 @@ function OrderWizardForShop({ slug }: { slug: string }) {
                       <div className="min-w-0">
                         {line.fileId && <div className="break-all text-xs font-semibold text-neutral-800">{files.find((file) => file.id === line.fileId)?.name ?? 'File'}</div>}
                         <div className="break-words">{line.description}</div>
-                        <div className="mt-0.5 text-xs text-neutral-500">{line.qty} × {formatPaiseExact(line.unitPricePaise)} per {rateUnitLabel(line.unit, line.service)}</div>
+                        <div className="mt-0.5 text-xs text-neutral-500">{line.qty} × {formatPaiseExact(line.unitPricePaise)} per {line.description.startsWith('Photo printing') ? 'photo' : rateUnitLabel(line.unit, line.service)}</div>
                       </div>
                       <span className="shrink-0 tabular-nums">{formatPaiseExact(line.lineTotalPaise)}</span>
                     </li>

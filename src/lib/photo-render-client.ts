@@ -125,9 +125,10 @@ export function renderPhotoSheet(
   kind: PhotoKind,
   count: number,
   paper: PhotoPaper,
+  dpi = 300,
 ) {
   const layout = photoLayout(kind, count, paper),
-    px = (mm: number) => Math.round((mm * 300) / 25.4);
+    px = (mm: number) => Math.round((mm * dpi) / 25.4);
   const sheet = canvas(px(layout.width), px(layout.height)),
     ctx = sheet.getContext("2d")!;
   ctx.fillStyle = "white";

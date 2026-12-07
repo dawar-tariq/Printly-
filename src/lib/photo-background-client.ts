@@ -1,4 +1,5 @@
 "use client";
+import { refinePortraitAlpha } from "./photo-mask-refine";
 type Segmenter = {
   setOptions: (options: { modelSelection: number }) => void;
   onResults: (fn: (r: { segmentationMask: CanvasImageSource }) => void) => void;
@@ -66,6 +67,15 @@ export async function portraitMask(
             c.width,
             c.height,
           );
+          const ctx = c.getContext("2d")!;
+          const raw = ctx.getImageData(0, 0, c.width, c.height);
+          const original = image
+            .getContext("2d")!
+            .getImageData(0, 0, image.width, image.height);
+          raw.data.set(
+            refinePortraitAlpha(original.data, raw.data, c.width, c.height),
+          );
+          ctx.putImageData(raw, 0, 0);
           window.clearTimeout(timer);
           resolve(c);
         } catch (e) {
