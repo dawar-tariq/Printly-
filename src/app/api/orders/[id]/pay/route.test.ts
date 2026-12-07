@@ -11,8 +11,9 @@ const state = vi.hoisted(() => ({
   rpcCalls: [] as Array<Record<string, unknown>>,
   rpcError: '' as string,
   subscribed: true as boolean | null,
-  limit: vi.fn(),
+  limit: vi.fn(), gatewayConfig: vi.fn(),
 }));
+vi.mock('@/lib/razorpay-test-client.mjs', () => ({testRazorpayConfig: state.gatewayConfig}));
 vi.mock('@/lib/subscription-server', () => ({ shopHasSubscription: async () => state.subscribed }));
 vi.mock('@/lib/rate-limit', () => ({ enforcePublicRateLimit: state.limit }));
 
@@ -23,7 +24,7 @@ function admin() {
       return { select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: state.payment, error: null }) }) }) };
     },
     rpc: async (name: string, args: Record<string, unknown>) => {
-      if (name !== 'commit_draft_checkout') throw new Error(`Unexpected RPC ${name}`);
+      if (name !== 'commit_draft_checkout' && name !== 'commit_test_razorpay_customer_checkout') throw new Error(`Unexpected RPC ${name}`);
       state.rpcCalls.push(args);
       if (state.rpcError) return { data: null, error: { message: state.rpcError } };
       const checkout = args.p_checkout as Record<string, unknown>;
@@ -55,6 +56,7 @@ const pay = (overrides: Record<string, unknown> = {}, authenticated = true) => P
 
 beforeEach(() => {
   vi.stubEnv('SUPABASE_SERVICE_ROLE_KEY', secret);
+  vi.stubEnv('PRINTLY_ISOLATED_TEST', '0'); state.gatewayConfig.mockReturnValue(null);
   state.order = { id: orderId, shop_id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', draft_version: 3, status: 'draft', payment_method: null, payment_status: 'pending',
     shops: { name: 'Demo Prints', upi_id: 'demo@upi', eta_minutes: 20, commission_bps: 800, rush_surcharge_bps: 1500, status: 'active', is_open: true } };
   state.items = [{ id: itemId, service: 'print', paper_size: 'A4', color: 'bw', sides: 'single', paper_gsm: 80, option: null, copies: 2, pages: 2 }];
@@ -64,6 +66,13 @@ beforeEach(() => {
 });
 
 describe('checkout uses the quote the customer reviewed', () => {
+  it('uses the atomic test gateway checkout only on the isolated site', async () => {
+    vi.stubEnv('PRINTLY_ISOLATED_TEST','1');state.gatewayConfig.mockReturnValue({keyId:'rzp_test_123',secret:'fake'});
+    const res=await pay({method:'upi'});expect(res.status).toBe(200);expect(await res.json()).toMatchObject({mode:'razorpay_test',total_paise:944});expect(state.rpcCalls).toHaveLength(1);
+  });
+  it('fails closed on the test site when gateway configuration is absent', async () => {
+    vi.stubEnv('PRINTLY_ISOLATED_TEST','1');const res=await pay({method:'upi'});expect(res.status).toBe(503);expect(state.rpcCalls).toHaveLength(0);
+  });
   it('requires the draft capability and a current quote', async () => {
     expect((await pay({}, false)).status).toBe(403);
     expect((await pay({ quote_token: undefined })).status).toBe(422);
