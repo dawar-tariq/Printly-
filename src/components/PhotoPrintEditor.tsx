@@ -21,15 +21,18 @@ import {
 } from "@/lib/photo-render-client";
 import { eraseConnectedBackground } from "@/lib/photo-mask";
 import { portraitMask } from "@/lib/photo-background-client";
+import { poofPortraitMask } from "@/lib/photo-background-poof-client";
 
 export function PhotoPrintEditor({
   rates,
   onFinish,
   disabled = false,
+  orderId,
 }: {
   rates: RateRow[];
   onFinish: (files: { file: File; rate: RateRow }[]) => Promise<void>;
   disabled?: boolean;
+  orderId?: string;
 }) {
   const [stage, setStage] = useState<1 | 2 | 3>(1);
   const [quantity, setQuantity] = useState("1");
@@ -217,12 +220,13 @@ export function PhotoPrintEditor({
   }
   async function removeBackground() {
     if (!source || busyRef.current) return;
+    if(orderId && !window.confirm("Remove the background with Poof? Your photo will be sent securely to Poof for processing. Other edits stay on this device until you continue."))return;
     busyRef.current = true;
     setBusy(true);
     setError("");
     const gen = generation.current;
     try {
-      const result = await portraitMask(source);
+      const result = orderId ? await poofPortraitMask(source,orderId) : await portraitMask(source);
       if (gen !== generation.current) return;
       checkpoint();
       mask.current = result;
@@ -323,7 +327,7 @@ export function PhotoPrintEditor({
   }
   const locked = busy || disabled;
   if (!rate || !pack)
-    return <p>No photo packs are available from this shop.</p>;
+    return <p>No photo printing options are available from this shop.</p>;
   const layout = photoLayout(
     pack.kind,
     counts[shownPage] ?? 1,
@@ -384,7 +388,7 @@ export function PhotoPrintEditor({
       </div>
       <nav
         aria-label="Photo order steps"
-        className="mb-4 grid grid-cols-3 gap-2"
+        className="mb-4 grid grid-cols-2 gap-2"
       >
         {(["Photo & copies", "Quick edits", "Preview"] as const).map(
           (title, i) => (
@@ -583,7 +587,7 @@ export function PhotoPrintEditor({
               />
             </div>
           )}
-          <div className="grid grid-cols-3 gap-2">
+          <div className="grid grid-cols-2 gap-2">
             <button
               type="button"
               disabled={locked}
@@ -604,17 +608,6 @@ export function PhotoPrintEditor({
               }}
             >
               Crop
-            </button>
-            <button
-              type="button"
-              disabled={locked}
-              className="min-h-12 rounded-xl border text-xs font-bold"
-              onClick={() => {
-                setEditing(editing === "coat" ? "none" : "coat");
-                setTool("coat");
-              }}
-            >
-              Clothes
             </button>
           </div>
           {editing === "crop" && (
@@ -649,73 +642,6 @@ export function PhotoPrintEditor({
                   style={{ backgroundColor: value }}
                 />
               ))}
-            </div>
-          )}
-          {editing === "coat" && (
-            <div className="space-y-2 rounded-xl bg-neutral-50 p-3">
-              <div className="flex gap-2">
-                {(["none", "navy", "black"] as const).map((style) => (
-                  <button
-                    type="button"
-                    key={style}
-                    disabled={locked}
-                    aria-pressed={coat.style === style}
-                    className="min-h-11 flex-1 rounded-xl border px-2 text-xs font-bold"
-                    onClick={() => setCoat({ ...coat, style })}
-                  >
-                    {style === "none"
-                      ? "Original"
-                      : style === "navy"
-                        ? "Navy coat"
-                        : "Black coat"}
-                  </button>
-                ))}
-              </div>
-              {coat.style !== "none" && (
-                <>
-                  <p className="text-xs text-neutral-500">
-                    Drag the coat to the neck. Use − / ＋ to adjust its size.
-                  </p>
-                  <div className="flex justify-center gap-4">
-                    <button
-                      type="button"
-                      aria-label="Smaller coat"
-                      disabled={locked}
-                      className="h-11 w-11 rounded-xl border"
-                      onClick={() =>
-                        setCoat({
-                          ...coat,
-                          scale: Math.max(0.4, coat.scale - 0.05),
-                        })
-                      }
-                    >
-                      −
-                    </button>
-                    <button
-                      type="button"
-                      aria-label="Larger coat"
-                      disabled={locked}
-                      className="h-11 w-11 rounded-xl border"
-                      onClick={() =>
-                        setCoat({
-                          ...coat,
-                          scale: Math.min(2, coat.scale + 0.05),
-                        })
-                      }
-                    >
-                      +
-                    </button>
-                    <button
-                      type="button"
-                      disabled={locked}
-                      className="text-xs font-bold"
-                      onClick={() => setEditing("none")}
-                    >
-                      Done ✓
-                    </button>
-                  </div>
-                </>
-              )}
             </div>
           )}
           <details
@@ -912,8 +838,8 @@ export function PhotoPrintEditor({
         </div>
       </footer>
       <p className="mt-7 text-center text-[10px] text-neutral-400">
-        Edits stay on this device until you continue. Check official photo
-        requirements before using backgrounds or clothes edits.
+        {orderId ? "Background removal sends your photo to Poof only with your permission. Other edits stay on this device until you continue." : "Demo background removal runs on this device."} Check official photo
+        requirements before changing photo backgrounds.
       </p>
     </section>
   );

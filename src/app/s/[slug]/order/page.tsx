@@ -653,7 +653,7 @@ function OrderWizardForShop({ slug }: { slug: string }) {
           </section>
         )}
 
-        {service === 'photo' && (step === 'photo' || step === 'checkout') && <div hidden={step !== 'photo'}><PhotoPrintEditor rates={photoRates(shopData?.rateCard ?? [])} disabled={busy || step !== 'photo' || !shopData?.accepting_orders} onFinish={async (sheets) => {
+        {service === 'photo' && (step === 'photo' || step === 'checkout') && <div hidden={step !== 'photo'}><PhotoPrintEditor orderId={orderId ?? undefined} rates={photoRates(shopData?.rateCard ?? [])} disabled={busy || step !== 'photo' || !shopData?.accepting_orders} onFinish={async (sheets) => {
           setBusy(true);
           try {
             for (const old of files) { if (!await removeFile(old)) throw new Error('Could not replace the previous sheet. Retry removing it before continuing.'); }
