@@ -34,3 +34,13 @@ export async function verifyTestRazorpayPayment(config, expected, signature, fet
   const payment = await request(config, `/payments/${expected.paymentId}`, { method: 'GET' }, fetcher);
   return matchesCapturedTestPayment(payment, expected);
 }
+
+// Recovery uses Razorpay's authenticated order-payments API, never browser input.
+export async function findCapturedTestPayment(config, expected, fetcher = fetch) {
+  if (!config || !/^rzp_test_[A-Za-z0-9]+$/.test(config.keyId) || !config.secret || !/^order_[A-Za-z0-9]+$/.test(expected?.orderId ?? '') || !Number.isSafeInteger(expected.amountPaise) || expected.amountPaise <= 0) throw new Error('Invalid test order');
+  const result = await request(config, `/orders/${expected.orderId}/payments?count=100`, {method:'GET'}, fetcher);
+  if (!Array.isArray(result?.items) || result.items.length > 100 || result.count !== result.items.length) throw new Error('Incomplete payment list');
+  const matches = result.items.filter(p => /^pay_[A-Za-z0-9]{6,30}$/.test(p?.id ?? '') && matchesCapturedTestPayment(p, {...expected,paymentId:p.id}));
+  if (matches.length > 1) throw new Error('Multiple captured payments require review');
+  return matches[0]?.id ?? null;
+}

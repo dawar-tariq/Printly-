@@ -61,3 +61,16 @@ create trigger guard_razorpay_test_purchase before update on public.subscription
 revoke all on function public.reserve_razorpay_test_order(uuid,uuid,uuid), public.bind_razorpay_test_order(uuid,text), public.mark_razorpay_test_unknown(uuid), public.guard_razorpay_test_purchase() from public,anon,authenticated,service_role;
 grant execute on function public.reserve_razorpay_test_order(uuid,uuid,uuid),public.bind_razorpay_test_order(uuid,text),public.mark_razorpay_test_unknown(uuid) to service_role;
 notify pgrst,'reload schema';
+-- Read only; verification must never reserve an order as a side effect.
+create function public.get_razorpay_test_order(p_shop uuid,p_purchase uuid,p_actor uuid) returns jsonb
+language plpgsql security definer set search_path=pg_catalog,public,pg_temp as $$
+declare r public.razorpay_test_orders%rowtype;
+begin
+ if p_actor is null or not exists(select 1 from public.shops where id=p_shop and owner_id=p_actor) then raise exception 'OWNER_REQUIRED'; end if;
+ select * into r from public.razorpay_test_orders where purchase_id=p_purchase and shop_id=p_shop;
+ if not found then return null; end if;
+ return jsonb_build_object('state',r.state,'order_id',r.order_id,'amount_paise',r.amount_paise,'created',false);
+end $$;
+revoke all on function public.get_razorpay_test_order(uuid,uuid,uuid) from public,anon,authenticated,service_role;
+grant execute on function public.get_razorpay_test_order(uuid,uuid,uuid) to service_role;
+notify pgrst,'reload schema';
