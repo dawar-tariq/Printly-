@@ -21,6 +21,7 @@ import {
 } from "@/lib/photo-render-client";
 import { eraseConnectedBackground } from "@/lib/photo-mask";
 import { portraitMask } from "@/lib/photo-background-client";
+import { PhotoRemovalProgress } from "@/components/PhotoRemovalProgress";
 import { poofPortraitMask } from "@/lib/photo-background-poof-client";
 
 export function PhotoPrintEditor({
@@ -43,6 +44,7 @@ export function PhotoPrintEditor({
   const [editing, setEditing] = useState<"none" | "crop" | "manual" | "coat">(
     "none",
   );
+  const [removingBackground, setRemovingBackground] = useState(false);
   const [backgroundRemoved, setBackgroundRemoved] = useState(false);
   const portrait = useRef<HTMLCanvasElement | null>(null);
   const [rateIndex, setRateIndex] = useState(0),
@@ -226,6 +228,8 @@ export function PhotoPrintEditor({
     if(poofEndpoint && !window.confirm("Remove the background with Poof? Your photo will be sent securely to Poof for processing. Other edits stay on this device until you continue."))return;
     busyRef.current = true;
     setBusy(true);
+    setRemovingBackground(true);
+    setEditing("none");
     setError("");
     const gen = generation.current;
     try {
@@ -244,6 +248,7 @@ export function PhotoPrintEditor({
         );
     } finally {
       busyRef.current = false;
+      setRemovingBackground(false);
       if (gen === generation.current) setBusy(false);
     }
   }
@@ -391,7 +396,7 @@ export function PhotoPrintEditor({
       </div>
       <nav
         aria-label="Photo order steps"
-        className="mb-4 grid grid-cols-2 gap-2"
+        className="mb-4 grid grid-cols-3 gap-2"
       >
         {(["Photo & copies", "Quick edits", "Preview"] as const).map(
           (title, i) => (
@@ -416,7 +421,7 @@ export function PhotoPrintEditor({
           {error || quantityError}
         </p>
       )}
-      {busy && (
+      {busy && !removingBackground && (
         <p role="status" className="mb-3 text-sm font-bold text-orange-700">
           {stage === 2 ? "Cleaning the background…" : "Preparing your photos…"}
         </p>
@@ -574,6 +579,7 @@ export function PhotoPrintEditor({
           ) : (
             <div
               className="relative mx-auto w-44 touch-none overflow-hidden rounded-xl border bg-neutral-50"
+              aria-busy={removingBackground}
               onPointerDown={editing === "coat" ? down : undefined}
               onPointerMove={editing === "coat" ? move : undefined}
               onPointerUp={() => {
@@ -586,8 +592,10 @@ export function PhotoPrintEditor({
               <img
                 src={portraitUrl || undefined}
                 alt="Your finished portrait"
-                className="pointer-events-none max-h-[36vh] w-full object-contain"
+                className="pointer-events-none max-h-[36vh] w-full object-contain transition-[filter] duration-500 motion-reduce:transition-none"
+                style={{ filter: removingBackground ? "blur(3px)" : "none" }}
               />
+              {removingBackground && <PhotoRemovalProgress />}
             </div>
           )}
           <div className="grid grid-cols-2 gap-2">
@@ -597,7 +605,7 @@ export function PhotoPrintEditor({
               className="min-h-12 rounded-xl bg-orange-600 px-2 text-xs font-bold text-white"
               onClick={() => void removeBackground()}
             >
-              {backgroundRemoved
+              {removingBackground ? "Working on your photo…" : backgroundRemoved
                 ? "Clean background again"
                 : "Remove background"}
             </button>
