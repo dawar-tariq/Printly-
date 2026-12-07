@@ -1,8 +1,8 @@
 "use client";
 /** The server holds the provider credential. This uploads only after explicit consent. */
-export async function poofPortraitMask(image:HTMLCanvasElement,orderId:string){
+export async function poofPortraitMask(image:HTMLCanvasElement,endpoint:string){
  const blob=await new Promise<Blob>((resolve,reject)=>image.toBlob(b=>b?resolve(b):reject(Error('Could not prepare photo')),'image/png'));
- const res=await fetch(`/api/orders/${encodeURIComponent(orderId)}/photo-background`,{method:'POST',headers:{'Content-Type':'image/png'},body:blob});
+ const res=await fetch(endpoint,{method:'POST',headers:{'Content-Type':'image/png'},body:blob});
  if(!res.ok){const data=await res.json().catch(()=>({}));throw Error(data?.error?.message??'Background removal unavailable');}
  const bitmap=await createImageBitmap(await res.blob());
  try{

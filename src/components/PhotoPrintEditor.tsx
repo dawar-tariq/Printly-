@@ -28,12 +28,15 @@ export function PhotoPrintEditor({
   onFinish,
   disabled = false,
   orderId,
+  demoPoof = false,
 }: {
   rates: RateRow[];
   onFinish: (files: { file: File; rate: RateRow }[]) => Promise<void>;
   disabled?: boolean;
   orderId?: string;
+  demoPoof?: boolean;
 }) {
+  const poofEndpoint = orderId ? `/api/orders/${encodeURIComponent(orderId)}/photo-background` : demoPoof ? "/api/demo/photo-background" : null;
   const [stage, setStage] = useState<1 | 2 | 3>(1);
   const [quantity, setQuantity] = useState("1");
   const [page, setPage] = useState(0);
@@ -220,13 +223,13 @@ export function PhotoPrintEditor({
   }
   async function removeBackground() {
     if (!source || busyRef.current) return;
-    if(orderId && !window.confirm("Remove the background with Poof? Your photo will be sent securely to Poof for processing. Other edits stay on this device until you continue."))return;
+    if(poofEndpoint && !window.confirm("Remove the background with Poof? Your photo will be sent securely to Poof for processing. Other edits stay on this device until you continue."))return;
     busyRef.current = true;
     setBusy(true);
     setError("");
     const gen = generation.current;
     try {
-      const result = orderId ? await poofPortraitMask(source,orderId) : await portraitMask(source);
+      const result = poofEndpoint ? await poofPortraitMask(source,poofEndpoint) : await portraitMask(source);
       if (gen !== generation.current) return;
       checkpoint();
       mask.current = result;
@@ -838,7 +841,7 @@ export function PhotoPrintEditor({
         </div>
       </footer>
       <p className="mt-7 text-center text-[10px] text-neutral-400">
-        {orderId ? "Background removal sends your photo to Poof only with your permission. Other edits stay on this device until you continue." : "Demo background removal runs on this device."} Check official photo
+        {poofEndpoint ? "Background removal sends your photo to Poof only with your permission. Other edits stay on this device until you continue." : "Demo background removal runs on this device."} Check official photo
         requirements before changing photo backgrounds.
       </p>
     </section>

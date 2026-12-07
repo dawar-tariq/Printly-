@@ -50,7 +50,7 @@ export default function PhotoDemo() {
   return (
     <main className="mx-auto min-h-screen max-w-xl px-4 py-8">
       <p className="mb-3 rounded-xl bg-amber-50 p-3 text-xs font-bold text-amber-900">
-        TEST PREVIEW · Sample prices. No payment or server photo uploads.
+        TEST PREVIEW · Sample prices. Background removal uses Poof and sends your photo for processing with your permission. No order or payment. Use a sample portrait, not a private customer photo.
       </p>
       <div className="mb-4 flex gap-3">
         <button
@@ -79,6 +79,7 @@ export default function PhotoDemo() {
       )}
       {tab === "customer" ? (
         <PhotoPrintEditor
+          demoPoof
           rates={photoRates(rows)}
           onFinish={async (files) => {
             const file = files[0].file;
