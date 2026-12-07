@@ -52,8 +52,6 @@ export async function middleware(req: NextRequest) {
     });
   }
   const path = req.nextUrl.pathname.replace(/\/+$/, '') || '/';
-  // Local synthetic crop rehearsal needs no database or customer session.
-  if (process.env.NODE_ENV === 'development' && (path === '/demo/crop' || path === '/demo/photo-printing' || path.startsWith('/vendor/selfie-segmentation/'))) return NextResponse.next();
   const adminPage = isAdminPage(path);
   // These exact native calls still pass through the bearer-verifying gateway.
   // Opt-out must be possible during maintenance; a best-effort display receipt
