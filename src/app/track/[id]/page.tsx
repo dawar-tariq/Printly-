@@ -11,6 +11,7 @@ import { lowBandwidth } from '@/lib/connection';
 import { subscribeTrackingUpdates } from '@/lib/track-realtime';
 import { useCustomerLanguage } from '@/lib/customer-language';
 import { CustomerLanguagePicker } from '@/components/CustomerLanguagePicker';
+import { OrderAcceptedAnimation } from '@/components/OrderAcceptedAnimation';
 import { OrderReference } from '@/components/OrderReference';
 import {
   Loader2, Printer, CheckCircle2, Package, Store, Star, AlertTriangle, Wallet, X, Hourglass,
@@ -54,6 +55,9 @@ export default function TrackPage() {
   const [disputeDone, setDisputeDone] = useState(false);
   const [disputeBusy, setDisputeBusy] = useState(false);
   const [disputeError, setDisputeError] = useState<string | null>(null);
+  const [acceptanceId, setAcceptanceId] = useState<string | null>(null);
+  const acceptanceSeen = useRef(new Set<string>());
+  const dismissAcceptance = useCallback(() => setAcceptanceId(null), []);
   const refreshSequence = useRef(0);
   const terminal = useRef(false);
 
@@ -69,6 +73,15 @@ export default function TrackPage() {
         }
         if (sequence !== refreshSequence.current) return;
         terminal.current = ['collected', 'cancelled', 'failed'].includes(data.track.status);
+        // Celebrate confirmation once per browser tab; never replay for
+        // completed/cancelled orders or because polling returned stale data.
+        if (data.track.payment_status === 'confirmed' && ['queued','printing'].includes(data.track.status) && !acceptanceSeen.current.has(id)) {
+          acceptanceSeen.current.add(id);
+          let seen = false;
+          try { seen = sessionStorage.getItem(`printly-accepted:${id}`) === '1'; sessionStorage.setItem(`printly-accepted:${id}`, '1'); } catch { /* In-memory fallback. */ }
+          if (!seen) setAcceptanceId(id);
+        }
+        if (['ready','collected','cancelled','failed'].includes(data.track.status) || data.track.payment_status !== 'confirmed') setAcceptanceId(null);
         setTrack(data.track); setTrackError(false);
       } else if (sequence !== refreshSequence.current) return;
       else if (res.status === 404) {
@@ -199,6 +212,8 @@ export default function TrackPage() {
       </div>
     );
   }
+
+  if (acceptanceId === id) return <main className="min-h-screen bg-orange-50/50 px-4 py-10"><OrderAcceptedAnimation imageUrl={`/api/orders/${id}/acceptance-image`} onDone={dismissAcceptance} /></main>;
 
   const checkoutUnconfirmed = track.status === 'draft' && !track.payment_method;
   const awaitingConfirmation = track.payment_method === 'upi' && track.payment_status === 'submitted';
