@@ -7,7 +7,6 @@ import { Star, MapPin, Phone, Clock, Printer, FileText, ScanLine, BookOpen, Laye
 import { formatPaiseExact } from '@/lib/format';
 import { rateUnitLabel } from '@/lib/rate-display';
 import type { RateRow } from '@/lib/pricing';
-import { photoRates } from '@/lib/photo-packs';
 import { findPublicShop } from '@/lib/public-shop';
 import { publicShopPath } from '@/lib/shop-identity';
 
@@ -60,7 +59,6 @@ export default async function ShopLandingPage({ params }: { params: Promise<{ sl
       </header>
 
       <main className="max-w-lg mx-auto px-4 pb-24">
-        {(services ?? []).some(s => s.service === 'print') && photoRates((rates ?? []) as RateRow[]).length > 0 && <section className="mt-4 rounded-2xl border border-orange-200 bg-orange-50 p-4"><h2 className="font-bold">Photo printing available</h2><p className="mt-1 text-xs text-neutral-600">Passport & full photos in your chosen quantity, background removal, crop and print-sheet preview. Choose Photo printing after starting your order.</p></section>}
         {/* Shop card */}
         <section className="card p-5 mt-2">
           <div className="flex items-start justify-between gap-3">
