@@ -24,6 +24,7 @@ create table public.qa_auto_print_jobs (
  check ((state='pending' and claim_id is null and claimed_at is null) or
         (state in ('claimed','submitted','needs_review') and claim_id is not null and claimed_at is not null))
 );
+create unique index qa_auto_print_claim_unique on public.qa_auto_print_jobs(claim_id) where claim_id is not null;
 alter table public.qa_auto_print_settings enable row level security;
 alter table public.qa_auto_print_jobs enable row level security;
 revoke all on public.qa_auto_print_settings,public.qa_auto_print_jobs from public,anon,authenticated,service_role;
@@ -41,6 +42,7 @@ begin
    select new.shop_id,new.id,i.id,f.id,i.copies,i.paper_size::text,i.color::text,i.sides::text
    from public.order_items i join public.order_files f on f.id=i.file_id and f.order_id=new.id and f.shop_id=new.shop_id
    where i.order_id=new.id and i.service='print' and f.mime='application/pdf' and i.copies between 1 and 100
+     and i.paper_gsm=80 and i.binding='none' and not i.lamination and coalesce(i.option,'')=''
    on conflict(order_id,item_id) do nothing;
  end if;
  return new;
@@ -55,6 +57,8 @@ language plpgsql security definer set search_path=pg_catalog,public,pg_temp as $
 declare job public.qa_auto_print_jobs%rowtype;
 begin
  if p_shop_id is null or p_claim_id is null or not exists(select 1 from public.qa_auto_print_settings where shop_id=p_shop_id and enabled) then return null; end if;
+ select * into job from public.qa_auto_print_jobs where shop_id=p_shop_id and claim_id=p_claim_id;
+ if found then return to_jsonb(job); end if;
  select * into job from public.qa_auto_print_jobs where shop_id=p_shop_id and state='pending' order by created_at,id for update skip locked limit 1;
  if not found then return null; end if;
  update public.qa_auto_print_jobs set state='claimed',claim_id=p_claim_id,claimed_at=now(),updated_at=now() where id=job.id returning * into job;
