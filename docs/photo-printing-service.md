@@ -26,3 +26,7 @@ Tests cover geometry, connected selection, 300-DPI export, fixed-pack quote math
 
 ## Limits / rollout
 Not yet released to the actual customer website. Requires QA review, phone testing (including Safari/low-memory phones), owner saved-pack round trip, photo order acceptance/animation end-to-end, and a physical print measurement before production enablement. Segmentation can need manual correction around hair/edges. Overlays must be manually aligned; they do not erase protruding original clothing. Edited photos may be prohibited for some official applications; the UI warns that presets are not passport-compliance guarantees.
+
+## QA release
+
+Feature commit `7543d0f956ccb8347ee7fb493756f1372b89e8dd`; isolated QA deployment `dpl_8M3yh8yLRppRs7TZdCETDcUZt4Av` confirmed READY / PROMOTED to https://printly-native-test.vercel.app. Demo https://printly-native-test.vercel.app/demo/photo-printing fetched successfully with studio and sample packs. Use synthetic/sample photos as the QA-site notice instructs. 80 feature/regression tests plus 19 tracking/owner-detail regression tests passed, TypeScript passed and a clean Next build passed. Local Chromium tested the real WASM remover and exported sheets; QA mobile WASM playback/editing and real owner-save/order round-trip remain to be checked. Production remains the approved printer-sound release `c6c5fd15c2d477506f492e8b0080d32864f413b0`; never deploy the full development HEAD.
