@@ -608,7 +608,7 @@ function OrderWizardForShop({ slug }: { slug: string }) {
           <button type="button" disabled={busy} onClick={() => {
             if (!window.confirm('The previous checkout may still complete. Check tracking or contact the shop before starting another order. Forget this checkout?')) return;
             forgetCheckout(slug); setSavedCheckout(null); setOrderId(null); setBanner(null); setStep('service');
-          }} className="mt-4 text-xs font-bold text-neutral-600 underline">Forget this checkout and start a different order</button>
+          }} className="mt-4 flex min-h-14 w-full items-center justify-center rounded-xl border-2 border-orange-600 bg-orange-50 px-4 py-4 text-center text-base font-extrabold leading-6 text-orange-900 shadow-sm transition-colors hover:bg-orange-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-orange-600 disabled:opacity-50">Forget this checkout and start a different order</button>
         </section>}
         {/* STEP 1 — service */}
         {recoveryChecked && step === 'service' && (
