@@ -1,9 +1,0 @@
-# Support request receipt: isolated candidate
-
-The branded receipt is a notification, not an access credential. It includes only a request UUID and the fixed support URL; it does not include complaint text, private access codes, session tokens, or a caller-selected destination.
-
-Migration 0047 depends on account support migration 0022. An insert of an account-owned ticket creates one outbox item in the same transaction. A duplicate creation request does not enqueue again. The service-only claim reads the current account email; the finish RPC accepts a single-use claim token. Explicit provider rate limits can retry up to five times; timeouts, provider 5xx and abandoned claims are marked unknown for manual investigation because a message may have been delivered. Direct browser access to the queue and worker RPCs is revoked. Legacy private-code tickets have no account email and do not get this receipt.
-
-0047 is installed only in the isolated QA database. `dispatchSupportReceipts` refuses all projects except the QA Supabase project. It is not deployed or scheduled, so no real ticket emails are being sent. No credentials are in the client. Integration, independent-session concurrency, email-provider outcomes, account signup/confirmation, delivery monitoring, retention and a rollback procedure require testing before enabling the worker.
-
-Production shop registration currently creates accounts with email confirmation bypassed. The confirmed flag alone is therefore not evidence of mailbox control for those accounts. Resolve actual email ownership before sending potentially sensitive account-linked messages or enabling account-based recovery; changing that flag or assuming historical addresses are verified is insufficient. Never turn on public signup or expose service-role RPCs merely to make this prototype appear live.

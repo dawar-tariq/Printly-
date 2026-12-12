@@ -32,6 +32,6 @@ describe('affiliate test onboarding', () => {
     fireEvent.click(screen.getByRole('checkbox')); fireEvent.click(screen.getByRole('button', { name: 'Sign in and continue' }));
     await waitFor(() => expect(fetch).toHaveBeenCalledOnce());
     expect(await screen.findByText('ABCDEF123456')).toBeTruthy();
-    expect(screen.getByText(/No real commission or payout is generated/)).toBeTruthy();
+    expect(screen.getByText(/No commission or payout is generated/)).toBeTruthy();
   });
 });

@@ -11,21 +11,20 @@ if (!isolatedTestDeploymentAllowed(process.env)) {
 // signed file URLs and tracking links out of referrers. Development omits CSP
 // and frame restrictions so local tooling and embedded previews continue to work.
 const production = process.env.NODE_ENV === 'production';
-const razorpayTest = process.env.PRINTLY_ISOLATED_TEST === '1' && process.env.VERCEL_PROJECT_ID === 'prj_wP9dOsgFjQjhHGYcAiC5qGA7bQD1';
 const contentSecurityPolicy = [
   "default-src 'self'",
   "base-uri 'self'",
   "object-src 'none'",
   "form-action 'self'",
   "frame-ancestors 'none'",
-  "script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' https://www.dropbox.com" + (razorpayTest ? " https://checkout.razorpay.com" : ""),
+  "script-src 'self' 'unsafe-inline' https://www.dropbox.com",
   "style-src 'self' 'unsafe-inline'",
   // The admin preview accepts only public images in this repository; pin the
   // CSP to the same repository prefix rather than allowing all GitHub images.
-  "img-src 'self' data: blob: https://*.supabase.co https://*.dropbox.com https://*.dropboxusercontent.com https://raw.githubusercontent.com/dawar-tariq/Printly-/" + (razorpayTest ? " https://*.razorpay.com" : ""),
+  "img-src 'self' data: blob: https://*.supabase.co https://*.dropbox.com https://*.dropboxusercontent.com https://raw.githubusercontent.com/dawar-tariq/Printly-/",
   "font-src 'self' data:",
-  "connect-src 'self' https://*.supabase.co wss://*.supabase.co https://*.dropbox.com https://*.dropboxapi.com https://*.dropboxusercontent.com" + (razorpayTest ? " https://*.razorpay.com" : ""),
-  "frame-src 'self' blob: https://www.dropbox.com https://*.dropbox.com" + (razorpayTest ? " https://api.razorpay.com https://*.razorpay.com" : ""),
+  "connect-src 'self' https://*.supabase.co wss://*.supabase.co https://*.dropbox.com https://*.dropboxapi.com https://*.dropboxusercontent.com",
+  "frame-src 'self' blob: https://www.dropbox.com https://*.dropbox.com",
   "worker-src 'self' blob:",
 ].join('; ');
 
