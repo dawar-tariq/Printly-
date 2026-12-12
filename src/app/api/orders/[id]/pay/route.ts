@@ -11,6 +11,7 @@ import { draftMutationError } from '@/lib/draft-mutation';
 import { quoteToken } from '@/lib/quote-token';
 import { shopHasSubscription } from '@/lib/subscription-server';
 import { recoverStartedCheckout } from '@/lib/checkout-recovery';
+import { testRazorpayConfig } from '@/lib/razorpay-test-client.mjs';
 
 const payInput = z.object({ method: z.enum(['upi', 'cod']), quote_token: z.string().regex(/^[0-9a-f]{64}$/) }).and(checkoutContact);
 const noStore = { headers: { 'Cache-Control': 'private, no-store' } };
@@ -68,7 +69,10 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
   const lines = items.map((item, index) => ({
     id: item.id, unit_price_paise: quote.lines[index].unitPricePaise, line_total_paise: quote.lines[index].lineTotalPaise,
   }));
-  const { data: committed, error } = await admin.rpc('commit_draft_checkout', {
+  const testGateway = method === 'upi' && process.env.PRINTLY_ISOLATED_TEST === '1';
+  if (testGateway && !testRazorpayConfig(process.env)) return jsonError(503, 'gateway_unavailable', 'Test checkout is unavailable.');
+  if (testGateway && quote.totalPaise <= 0) return jsonError(422, 'invalid_total', 'Test checkout requires a positive total.');
+  const { data: committed, error } = await admin.rpc(testGateway ? 'commit_test_razorpay_customer_checkout' : 'commit_draft_checkout', {
     p_order_id: id, p_version: version, p_rates: card, p_gst_bps: gstBps,
     p_shop: {
       name: shop.name, upi_id: shop.upi_id, eta_minutes: shop.eta_minutes,
@@ -85,6 +89,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
   });
   if (error) return draftMutationError(error);
   if (!committed) return jsonError(503, 'db', 'Could not confirm checkout. Please retry.');
+  if (testGateway) return jsonOk({ mode: 'razorpay_test', total_paise: quote.totalPaise, shop_name: shop.name }, noStore);
   if (method === 'cod') return jsonOk({ mode: 'cod', token: committed.token, total_paise: quote.totalPaise }, noStore);
 
   const intent = buildUpiIntent({ upiId: shop.upi_id!, payeeName: shop.name, amountPaise: quote.totalPaise, note: `Printly ${id.slice(0, 8)}` });

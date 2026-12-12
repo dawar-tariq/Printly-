@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import QRCode from 'qrcode';
 import { AlertTriangle, ArrowRight, CheckCircle2, Clock3, CreditCard, Loader2, RefreshCw, ShieldCheck, Sparkles, TicketPercent } from 'lucide-react';
+import { RazorpayTestCheckout } from '@/components/RazorpayTestCheckout';
 import { OfferBanners } from '@/components/subscription/OfferBanners';
 import { SavingsBreakdown } from '@/components/subscription/SavingsBreakdown';
 import { formatPaiseExact } from '@/lib/format';
@@ -190,10 +191,10 @@ export default function ShopSubscriptionPage() {
     {data.offers_unavailable && <p className="text-xs text-neutral-500">Offers and updates are temporarily unavailable. You can still review subscription terms.</p>}
     {!data.is_owner && <div className="rounded-xl border border-sky-200 bg-sky-50 p-4 text-sm text-sky-900">Only the shop owner can start a subscription or submit a payment reference. Please ask the owner to renew.</div>}
     {open && <section className="rounded-2xl border-2 border-orange-300 bg-orange-50 p-5">
-      <h2 className="flex items-center gap-2 text-lg font-extrabold"><CreditCard size={20} />{open.status === 'initiated' ? isolatedTest ? 'Simulate a payment' : 'Complete your UPI payment' : 'Payment report submitted'}</h2>
+      <h2 className="flex items-center gap-2 text-lg font-extrabold"><CreditCard size={20} />{open.status === 'initiated' ? isolatedTest ? 'Test Razorpay checkout' : 'Complete your UPI payment' : 'Payment report submitted'}</h2>
       <p className="mt-1 text-sm text-neutral-700">{termLabel(open.term)} · <strong>{formatPaiseExact(open.amount_paise)}</strong> · Request {open.id.slice(0, 8).toUpperCase()}</p>
       {open.promo_code && <p className="mt-1 text-xs font-semibold text-orange-800">Promo {open.promo_code} · {formatPaiseExact(open.discount_paise ?? 0)} off the term price</p>}
-      {open.status === 'initiated' ? <div className="mt-4 grid gap-4 md:grid-cols-[240px_1fr]">
+      {open.status === 'initiated' && isolatedTest ? <div className="mt-4">{data.is_owner && state.status !== 'permanent' ? <RazorpayTestCheckout purchaseId={open.id} shopId={data.shop.id} onVerified={() => { void load(); router.refresh(); }} /> : <p>Only the shop owner can pay for this request.</p>}</div> : open.status === 'initiated' ? <div className="mt-4 grid gap-4 md:grid-cols-[240px_1fr]">
         {state.status === 'permanent' ? <div className="rounded-xl bg-white p-4 text-sm font-semibold text-green-800">Permanent access is now enabled. Do not pay for this request.</div> : data.is_owner ? <PaymentQr purchase={open} shopCode={data.shop.short_code} /> : <div className="rounded-xl bg-white p-4 text-sm text-neutral-700">The shop owner can complete this request.</div>}
         <div className="min-w-0 space-y-3 text-sm">
           {isolatedTest ? <p className="font-bold text-amber-950">Test request only. Use a synthetic reference; do not send money.</p> : <>
@@ -242,7 +243,7 @@ export default function ShopSubscriptionPage() {
           <div className="my-4"><SavingsBreakdown base={quote.base_paise} reference={quote.monthly_reference_paise} discount={quote.discount_paise} /></div>
           <div className="flex items-end justify-between gap-4 border-t border-orange-200 pt-4"><span className="text-sm font-bold">You pay</span><strong className="text-2xl font-extrabold">{formatPaiseExact(quote.amount_paise)}</strong></div>
           <p className="mt-3 text-xs leading-5 text-neutral-600">{isolatedTest ? 'Test request only. Do not make a real payment.' : quote.amount_paise === 0 ? 'No UPI payment or manual approval needed. Confirming immediately adds this term.' : 'A one-time UPI payment and independent Printly verification are required before this term activates.'}</p>
-          <button onClick={() => void start()} disabled={busy || needsRefresh || (quote.amount_paise > 0 && !readyToPay)} className="btn btn-primary mt-4 min-h-11 w-full px-4 text-sm">{busy ? <Loader2 size={16} className="animate-spin" /> : quote.amount_paise === 0 ? 'Activate for free' : isolatedTest ? 'Continue to simulated payment' : 'Continue to UPI payment'} <ArrowRight size={16} /></button>
+          <button onClick={() => void start()} disabled={busy || needsRefresh || (quote.amount_paise > 0 && !readyToPay)} className="btn btn-primary mt-4 min-h-11 w-full px-4 text-sm">{busy ? <Loader2 size={16} className="animate-spin" /> : quote.amount_paise === 0 ? 'Activate for free' : isolatedTest ? 'Continue to test checkout' : 'Continue to UPI payment'} <ArrowRight size={16} /></button>
         </> : <p className="mt-4 text-sm text-neutral-500">Your current quote will appear here.</p>}
       </div>
     </section>}

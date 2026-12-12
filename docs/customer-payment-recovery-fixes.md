@@ -8,3 +8,7 @@
 - Older payments made before reference-saving was installed cannot be retroactively found without a saved tracking link/order reference or shop assistance.
 
 Validation: 29 targeted tests across tracking, feedback, actual-schema uniqueness, checkout/history persistence, My orders and provider logos passed. Clean Next production build passed after clearing stale generated build cache. No real payment or personal file was used for testing.
+
+## Production rollout
+
+Production release: `28816689d6d57d5f3b05bd068365174b877ca9d5`; Vercel deployment `dpl_3NaGimigZTqfCktoMoKYAV8j9xwU`, confirmed READY / PROMOTED on printly0.vercel.app. Exact extracted production snapshot passed all 29 targeted tests and a clean Next build. Rollback: `e1240aaaff243f25dc89a96ed71c14dbde5ac6d5` / `dpl_9ocGWAMswB2sj2gyXTH4i5HjNdSx`. No production payment/browser end-to-end test was performed. Development restoration `e2a08ff` contains unfinished isolated work: do not deploy development HEAD.
