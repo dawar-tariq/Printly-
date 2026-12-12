@@ -1,0 +1,29 @@
+name: Supabase availability check
+
+# GitHub runs scheduled workflows only from the default branch.
+on:
+  schedule:
+    - cron: '17 5 * * *'
+  workflow_dispatch:
+
+permissions: {}
+concurrency:
+  group: supabase-availability
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Read public shop data through the production backend
+        # This endpoint performs real Supabase reads; fetching the static homepage would not.
+        # No customer data is printed, no orders are created, no credentials are required.
+        run: |
+          curl --fail --silent --show-error \
+            --connect-timeout 15 --max-time 45 \
+            --retry 2 --retry-delay 10 --retry-max-time 130 \
+            --proto '=https' --output /dev/null \
+            --header 'Cache-Control: no-cache' \
+            'https://printly0.vercel.app/api/shops/p-demo1/public'
+          echo 'Public backend database read succeeded.'
