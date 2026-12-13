@@ -1,4 +1,5 @@
 'use client';
+import { LinkDesk } from '@/components/inksett/LinkDesk';
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
@@ -39,6 +40,8 @@ export default function ShopSettingsPage() {
   // profile
   const [profile, setProfile] = useState({ name: '', address: '', city: '', phone: '', gstin: '', upi_id: '', eta_minutes: 20, rush_surcharge_bps: 1000 });
   const [services, setServices] = useState<Record<string, boolean>>({ print: true, photocopy: true, scan: true, bind: true, laminate: true });
+  const savedUPI = useRef('');
+  const [inksettShop, setInksettShop] = useState<string>();
   const [shortCode, setShortCode] = useState('');
   const [duplicateName, setDuplicateName] = useState(false);
   const [proofPhoto, setProofPhoto] = useState<File | null>(null);
@@ -60,6 +63,8 @@ export default function ShopSettingsPage() {
         gstin: shop.gstin ?? '', upi_id: shop.upi_id ?? '', eta_minutes: shop.eta_minutes, rush_surcharge_bps: shop.rush_surcharge_bps,
       });
       setShortCode(shop.short_code);
+      savedUPI.current = shop.upi_id ?? '';
+      setInksettShop(is_owner ? shop.id : undefined);
       const map: Record<string, boolean> = {};
       for (const s of svc) map[s.service] = s.enabled;
       setServices(map);
@@ -73,12 +78,15 @@ export default function ShopSettingsPage() {
   useEffect(() => { load(); }, [load]);
 
   const saveProfile = async () => {
+    const receiver = profile.upi_id.trim();
+    const changeUPI = !!claim?.isOwner && receiver !== savedUPI.current;
+    if (changeUPI && !window.confirm(`Change this shop's receiving UPI ID to ${receiver || 'unset'}? Check the merchant account first. Existing checkouts retain their saved details.`)) return;
     setSaving(true); setBanner(null); setNotice(null);
     try {
       const body = new FormData();
       body.append('payload', JSON.stringify({
         ...profile,
-        gstin: profile.gstin || null, upi_id: profile.upi_id || null,
+        gstin: profile.gstin || null, upi_id: changeUPI ? receiver || null : undefined,
         eta_minutes: Number(profile.eta_minutes) || 20, rush_surcharge_bps: Number(profile.rush_surcharge_bps) || 0,
         services: Object.entries(services).map(([service, enabled]) => ({ service, enabled })),
       }));
@@ -86,6 +94,7 @@ export default function ShopSettingsPage() {
       const res = await fetch('/api/shop/settings', { method: 'PUT', body });
       const d = await res.json().catch(() => ({}));
       if (res.ok) {
+        if (changeUPI) savedUPI.current = receiver;
         setDuplicateName(false); setProofPhoto(null);
         setSavedAt(new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' }));
         if (d.duplicate_name) {
@@ -250,7 +259,9 @@ export default function ShopSettingsPage() {
           <div><label className="label">GSTIN (optional)</label><input className="input" value={profile.gstin} onChange={(e) => setProfile({ ...profile, gstin: e.target.value })} /></div>
           <div>
             <label className="label flex items-center gap-1"><Wallet size={12} />Your UPI ID (customers pay YOU directly)</label>
-            <input className="input font-mono" value={profile.upi_id} onChange={(e) => setProfile({ ...profile, upi_id: e.target.value })} placeholder="name@okaxis" />
+            {inksettShop && <LinkDesk shopId={inksettShop} />}
+            <input className="input font-mono" aria-label="Shop receiving UPI ID" maxLength={80} disabled={!claim?.isOwner} value={profile.upi_id} onChange={(e) => setProfile({ ...profile, upi_id: e.target.value })} placeholder="name@okaxis" />
+            <p className="mt-1 text-xs text-neutral-600">Only the shop owner can change this ID. Subscription payments use the platform account.</p>
           </div>
           <div>
             <label className="label flex items-center gap-1"><Zap size={12} />Default ETA (minutes)</label>

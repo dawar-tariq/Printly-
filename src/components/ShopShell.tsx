@@ -1,4 +1,5 @@
 'use client';
+import { PgLink } from '@/components/printly-pay/Access';
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
@@ -56,6 +57,7 @@ export function ShopShell({ shop, reviewNote, subscription, warningDays, isOwner
           <SignOutButton portal="shop" buttonClassName="text-neutral-600 hover:bg-orange-50" />
         </div>
         <nav aria-label="Shop navigation" className="mx-auto hidden w-full min-w-0 max-w-6xl items-center gap-1 overflow-x-auto px-3 pb-1.5 md:flex">
+          {isOwner && <PgLink portal="shop" />}
           {TABS.map(({ href, label, icon: Icon }) => {
             const active = activeTab(pathname, href);
             return <Link key={href} href={href} aria-current={active ? 'page' : undefined} className={cn('flex h-9 items-center gap-1.5 whitespace-nowrap rounded-lg px-3 text-[13px] font-semibold transition-colors', active ? 'bg-orange-50 text-orange-800' : 'text-neutral-600 hover:bg-neutral-100')}><Icon size={15} />{label}</Link>;
@@ -86,6 +88,7 @@ export function ShopShell({ shop, reviewNote, subscription, warningDays, isOwner
           </div>
         )}
         <div className={pathname === '/shop' || pathname === '/shop/home' || pathname === '/shop/more' ? undefined : styles.workspacePages}>
+          {isOwner && pathname === '/shop/more' && <div className="md:hidden"><PgLink portal="shop" expanded /></div>}
           {children}
         </div>
       </main>

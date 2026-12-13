@@ -3,8 +3,8 @@ import React from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 
-const mocks = vi.hoisted(() => ({ replace: vi.fn(), refresh: vi.fn(), signIn: vi.fn(), signOut: vi.fn(), getSession: vi.fn(), revoke: vi.fn(), profile: vi.fn() }));
-vi.mock('next/navigation', () => ({ useRouter: () => ({ replace: mocks.replace, refresh: mocks.refresh }), useSearchParams: () => new URLSearchParams() }));
+const mocks = vi.hoisted(() => ({ search: '', replace: vi.fn(), refresh: vi.fn(), signIn: vi.fn(), signOut: vi.fn(), getSession: vi.fn(), revoke: vi.fn(), profile: vi.fn() }));
+vi.mock('next/navigation', () => ({ useRouter: () => ({ replace: mocks.replace, refresh: mocks.refresh }), useSearchParams: () => new URLSearchParams(mocks.search) }));
 vi.mock('next/link', () => ({ default: ({ href, children, ...props }: React.AnchorHTMLAttributes<HTMLAnchorElement>) => <a href={href} {...props}>{children}</a> }));
 vi.mock('@/lib/supabase-client', () => ({ createBrowserSupabase: () => ({
   auth: { signInWithPassword: mocks.signIn, signOut: mocks.signOut, getSession: mocks.getSession, admin: { signOut: mocks.revoke } },
@@ -13,6 +13,7 @@ vi.mock('@/lib/supabase-client', () => ({ createBrowserSupabase: () => ({
 import { PortalLogin } from './PortalLogin';
 
 beforeEach(() => {
+  mocks.search = '';
   vi.clearAllMocks();
   mocks.signIn.mockResolvedValue({ data: { user: { id: 'admin-id' } }, error: null });
   mocks.getSession.mockResolvedValue({ data: { session: { access_token: 'session-token' } }, error: null });
@@ -86,4 +87,38 @@ describe('separate shop and admin sign-in', () => {
     expect(mocks.signOut).toHaveBeenCalledWith({ scope: 'local' });
     expect(mocks.replace).not.toHaveBeenCalled();
   });
+});
+
+it('only sends an explicitly granted non-admin identity to the billing portal', async () => {
+  vi.stubEnv('NEXT_PUBLIC_INKSETT_BILLING','1');
+  try {
+    mocks.profile.mockResolvedValue({data:{role:'customer'},error:null});
+    vi.stubGlobal('fetch',vi.fn(async(url:string)=>Response.json(url==='/api/admin/billing'?{billingOnly:true}:{ok:true})));
+    render(<PortalLogin portal="admin" />);submit();
+    await waitFor(()=>expect(mocks.replace).toHaveBeenCalledWith('/admin/billing'));
+    expect(mocks.replace).not.toHaveBeenCalledWith('/admin');
+  } finally { vi.unstubAllEnvs(); }
+});
+
+it.each([
+  ['admin', 'admin', '/admin/subscriptions?pg=1', '/admin/subscriptions?pg=1'],
+  ['shop', 'shop_staff', '/shop/subscription?pg=1', '/shop/subscription?pg=1'],
+  ['admin', 'customer', '/admin/subscriptions?pg=1', '/admin/billing?pg=1'],
+  ['admin', 'customer', '/admin/billing?pg=1', '/admin/billing?pg=1'],
+  ['shop', 'shop_staff', '/admin/subscriptions?pg=1', '/shop'],
+  ['admin', 'admin', 'https://external.invalid/?pg=1', '/admin'],
+] as const)('resolves the %s portal for %s with %s safely', async (portal, role, next, dest) => {
+  vi.stubEnv('NEXT_PUBLIC_PRINTLY_PAY_DASHBOARD', '1');
+  vi.stubEnv('NEXT_PUBLIC_INKSETT_BILLING', '1');
+  vi.stubEnv('NEXT_PUBLIC_PRINTLY_ISOLATED_TEST', '0');
+  vi.stubEnv('NEXT_PUBLIC_VERCEL_ENV', 'production');
+  try {
+    mocks.search = new URLSearchParams({ next }).toString();
+    mocks.profile.mockResolvedValue({ data: { role }, error: null });
+    vi.stubGlobal('fetch', vi.fn(async (url: string) => Response.json(url === '/api/admin/billing' ? { billingOnly: true } : { ok: true })));
+    render(<PortalLogin portal={portal} />);
+    submit();
+    await waitFor(() => expect(mocks.replace).toHaveBeenCalledWith(dest));
+    expect(mocks.replace).toHaveBeenCalledOnce();
+  } finally { vi.unstubAllEnvs(); }
 });

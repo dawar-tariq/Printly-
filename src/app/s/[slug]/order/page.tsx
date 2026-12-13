@@ -1,4 +1,5 @@
 'use client';
+import { PrintlyPay, inksettEnabled } from '@/components/inksett/PrintlyPay';
 import { PhotoPrintEditor } from '@/components/PhotoPrintEditor';
 import { photoRates, photoPackLabel, parsePhotoOption } from '@/lib/photo-packs';
 import type { RateRow as PhotoRate } from '@/lib/pricing';
@@ -473,7 +474,7 @@ function OrderWizardForShop({ slug }: { slug: string }) {
     setUpi(data); setRecoveredUpi(recovered); setQrDataUrl(null); setQrFailed(false); setStep('upi');
     // The staging flow can report a synthetic reference, but never produces
     // a scannable payment QR or opens a real UPI app.
-    if (isolatedTest) return;
+    if (isolatedTest || inksettEnabled) return;
     try {
       const plan = paymentQrPlan(data.link);
       setQrBrandInside(plan.brandInside);
@@ -574,7 +575,7 @@ function OrderWizardForShop({ slug }: { slug: string }) {
     <div lang={language} dir={language === 'ur' ? 'rtl' : 'ltr'} className="min-h-screen bg-[radial-gradient(1200px_600px_at_50%_-10%,#ffedd5,transparent)]">
       <header className="max-w-lg mx-auto px-4 h-14 flex items-center justify-between gap-3 no-print">
         <div className="flex min-w-0 items-center gap-1">
-          {step !== 'service' && step !== 'recovery' && step !== 'photo' && <button disabled={busy || (step === 'checkout' && recoveryPossible)} aria-label="Go back" onClick={() => { const prev: Record<Step, Step | null> = { photo: null, service: null, files: 'service', options: 'files', checkout: service === 'photo' ? 'photo' : 'options', recovery: null, upi: null, razorpay: null }; const p = prev[step]; if (p) setStep(p); }} className="p-2 -ml-2 text-neutral-500 disabled:opacity-40"><ChevronLeft size={22} /></button>}
+          {step !== 'service' && step !== 'recovery' && step !== 'photo' && !(inksettEnabled && step==='upi') && <button disabled={busy || (step === 'checkout' && recoveryPossible)} aria-label="Go back" onClick={() => { const prev: Record<Step, Step | null> = { photo: null, service: null, files: 'service', options: 'files', checkout: service === 'photo' ? 'photo' : 'options', recovery: null, upi: null, razorpay: null }; const p = prev[step]; if (p) setStep(p); }} className="p-2 -ml-2 text-neutral-500 disabled:opacity-40"><ChevronLeft size={22} /></button>}
           <Logo />
         </div>
         <span className="min-w-0 flex-1 text-xs font-semibold text-neutral-500 truncate">{shopName}</span><CustomerLanguagePicker language={language} onChange={setLanguage} />
@@ -595,7 +596,7 @@ function OrderWizardForShop({ slug }: { slug: string }) {
         </div>
       )}
 
-      <main className="max-w-lg mx-auto px-4 mt-4 pb-20">
+      <main className={inksettEnabled && step === 'upi' ? "max-w-[944px] mx-auto px-4 mt-4 pb-12" : "max-w-lg mx-auto px-4 mt-4 pb-20"}>
         {language !== 'en' && <p className="mb-3 text-xs text-neutral-600">{t.limitedTranslation}</p>}
         {step !== 'service' && step !== 'recovery' && step !== 'upi' && shopData && !shopData.accepting_orders && <p role="status" className="mb-4 rounded-xl bg-amber-50 p-3 text-sm text-amber-900">{shopData.shop.is_open === false ? t.shopClosed : t.shopUnavailable} {recoveryPossible && t.shopClosedRecovery}</p>}
         {!recoveryChecked && <p role="status" className="text-sm text-neutral-600">Checking for an interrupted checkout…</p>}
@@ -930,7 +931,11 @@ function OrderWizardForShop({ slug }: { slug: string }) {
 
         <Link href="/my-orders" className="my-3 block text-center text-sm font-bold text-orange-700 underline">My orders · saved tracking links</Link>
         {/* STEP 5 — UPI gateway-styled screen */}
-        {step === 'upi' && upi && (
+        {step === 'upi' && upi && inksettEnabled && orderId && <>
+          {!recoverySaved && <p className="mb-3 rounded-xl bg-amber-50 p-3 text-sm text-amber-900">Your browser could not save a recovery reference. Save the tracking link now.</p>}
+          <PrintlyPay key={orderId} kind="order" id={orderId} upi={upi} recovered={recoveredUpi} track={()=>router.push(`/track/${orderId}`)} />
+        </>}
+        {step === 'upi' && upi && !inksettEnabled && (
           <section className="-mt-1">
             {recoveredUpi && <p role="status" className="mb-3 rounded-xl bg-amber-50 p-3 text-sm text-amber-900">This checkout was already started. If you have paid, do not pay again; report it below or contact the shop.</p>}
             {!recoverySaved && <p className="mb-3 rounded-xl bg-amber-50 p-3 text-sm text-amber-900">Save your tracking link before paying: this browser could not store a recovery reference.</p>}

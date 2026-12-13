@@ -94,3 +94,39 @@ describe('admin subscription management', () => {
     expect(screen.queryByText(/commission|settlement/i)).toBeNull();
   });
 });
+
+it('billing view shows plan/review only; no free grants, shop links, paired accounts, promotions or team controls', async () => {
+  vi.spyOn(window,'confirm').mockReturnValue(true);
+  vi.stubGlobal('fetch', vi.fn(async (url:string,init?:RequestInit)=>{
+    if (init?.method === 'POST') { writes.push({url,body:JSON.parse(String(init.body))});return Response.json({ok:true}); }
+    return Response.json({...fixture,billingOnly:true,strictReview:true});
+  }));
+  render(<AdminSubscriptionsPage />);
+  await screen.findByText('Billing workspace');
+  expect(screen.getByLabelText('Printly UPI ID')).toBeTruthy();
+  expect(screen.queryByRole('link',{name:'Demo Shop'})).toBeNull();
+  expect(screen.queryByText(/Grant permanent|Grant 30-day pilot|Billing team|Pair admin Android/)).toBeNull();
+  expect(vi.mocked(fetch).mock.calls.some(([url])=>String(url).includes('/offers'))).toBe(false);
+  const btn=screen.getByRole('button',{name:'Approve verified payment'}) as HTMLButtonElement;
+  fireEvent.click(screen.getByRole('checkbox'));expect(btn.disabled).toBe(true);
+  fireEvent.change(screen.getByLabelText(/Reference from the bank/),{target:{value:'123456789012'}});
+  fireEvent.click(btn);
+  await waitFor(()=>expect(writes).toEqual([{url:'/api/admin/subscriptions/review',body:{purchase_id:purchaseId,action:'approve',note:'',bank_checked:true,bank_reference:'123456789012'}}]));
+});
+
+it('full administrator explicitly confirms team grants and revocation', async () => {
+  const confirm=vi.spyOn(window,'confirm').mockReturnValue(true);
+  vi.stubGlobal('fetch', vi.fn(async (url:string,init?:RequestInit)=>{
+    if (init?.method === 'POST') { writes.push({url,body:JSON.parse(String(init.body))});return Response.json({ok:true}); }
+    if(url.endsWith('/billing'))return Response.json({activity:[],grants:writes.length===1?[{user_id:shopId,email:'staff@example.test',changed_at:'2026-08-01T03:00:00Z'}]:[]});
+    if(url.includes('/offers'))return Response.json({promos:[],announcements:[],promos_has_more:false,announcements_has_more:false});
+    return Response.json({...fixture,billingOnly:false,strictReview:true});
+  }));
+  render(<AdminSubscriptionsPage />); fireEvent.click(await screen.findByText('Manage team'));
+  fireEvent.change(await screen.findByLabelText('Auth user ID'),{target:{value:shopId}});fireEvent.change(screen.getByLabelText('Verified email'),{target:{value:'staff@example.test'}});
+  fireEvent.click(screen.getByText('Grant billing access'));
+  const revoke=await screen.findByText('Revoke');
+  confirm.mockReturnValueOnce(false);fireEvent.click(revoke);expect(writes).toHaveLength(1);
+  fireEvent.click(revoke);await screen.findByText('No billing grants.');
+  expect(writes.map(w=>w.body)).toEqual([{action:'grant',target:shopId,email:'staff@example.test'},{action:'revoke',target:shopId}]);
+});

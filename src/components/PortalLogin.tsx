@@ -1,6 +1,7 @@
 'use client';
 
 import { Suspense, useState } from 'react';
+import { dashboardUrl, wantsBillingDashboard } from '@/lib/printly-pay/shared';
 import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import { createBrowserSupabase } from '@/lib/supabase-client';
@@ -51,6 +52,17 @@ function LoginForm({ portal }: { portal: Portal }) {
         return;
       }
       if (isAdmin && profile.role !== 'admin') {
+        // A billing-only account remains a non-admin. Never send it into the platform console.
+        if (process.env.NEXT_PUBLIC_INKSETT_BILLING === '1' && profile.role === 'customer') {
+          try {
+            const response = await fetch('/api/admin/billing', { cache: 'no-store' });
+            if (response.ok && (await response.json()).billingOnly === true) {
+              router.replace(wantsBillingDashboard(params.get('next')) ? dashboardUrl('billing') : '/admin/billing');
+              router.refresh();
+              return;
+            }
+          } catch { /* Revoke this local session if the narrow grant cannot be verified. */ }
+        }
         await rejectSession('This account does not have administrator access.');
         return;
       }

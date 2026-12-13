@@ -1,4 +1,7 @@
 'use client';
+import { PgView } from '@/components/printly-pay/Access';
+import { LinkDesk } from '@/components/inksett/LinkDesk';
+import { PrintlyPay, inksettEnabled } from '@/components/inksett/PrintlyPay';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
@@ -39,6 +42,10 @@ function PaymentQr({ purchase, shopCode }: { purchase: SubscriptionPurchase; sho
 }
 
 export default function ShopSubscriptionPage() {
+  return <PgView><SubscriptionWorkspace /></PgView>;
+}
+
+function SubscriptionWorkspace() {
   const isolatedTest = process.env.NEXT_PUBLIC_PRINTLY_ISOLATED_TEST === '1';
   const router = useRouter();
   const [data, setData] = useState<Data | null>(null);
@@ -162,6 +169,7 @@ export default function ShopSubscriptionPage() {
   if (!data) return <div className="card p-8 text-center">{error ? <><p role="alert" className="text-sm text-red-700">{error}</p><button onClick={() => void load()} className="btn btn-ghost mt-4 min-h-10 px-4">Try again</button></> : <Loader2 className="mx-auto animate-spin text-orange-600" />}</div>;
 
   const open = data.purchases.find((p) => p.status === 'initiated' || p.status === 'submitted');
+  const showInksett = inksettEnabled && !!open && state.status !== 'permanent' && data.is_owner && open.amount_paise > 0;
   const readyToPay = !!data.plan.upi_id && !!data.plan.payee_name;
   const priceFor = (term: SubscriptionTerm) => term === 'monthly' ? data.plan.monthly_paise : term === 'six_months' ? data.plan.six_months_paise : data.plan.yearly_paise;
 
@@ -187,10 +195,16 @@ export default function ShopSubscriptionPage() {
       {state.status === 'expiring' && <div className="bg-amber-100 p-4 text-sm text-amber-950"><strong>Expires in {state.daysRemaining} {state.daysRemaining === 1 ? 'day' : 'days'}.</strong> Renew early; a new term is added after your current access ends.</div>}
     </section>
 
+    {!state.active && data.is_owner && <LinkDesk shopId={data.shop.id} />}
     <OfferBanners announcements={data.announcements ?? []} />
     {data.offers_unavailable && <p className="text-xs text-neutral-500">Offers and updates are temporarily unavailable. You can still review subscription terms.</p>}
     {!data.is_owner && <div className="rounded-xl border border-sky-200 bg-sky-50 p-4 text-sm text-sky-900">Only the shop owner can start a subscription or submit a payment reference. Please ask the owner to renew.</div>}
-    {open && <section className="rounded-2xl border-2 border-orange-300 bg-orange-50 p-5">
+    {open && showInksett && <section className="space-y-3">
+      {open.promo_code && <p className="text-sm font-semibold text-orange-800">Promo {open.promo_code} · {formatPaiseExact(open.discount_paise ?? 0)} off</p>}
+      <PrintlyPay key={open.id} kind="subscription" purchase={open} shopCode={data.shop.short_code} done={()=>void load()}
+        cancel={()=>{if (!busy && open.status==='initiated' && window.confirm('Cancel this unpaid request only if there was no debit. If paid, report the reference instead.')) void act({action:'cancel',purchase_id:open.id},'Unpaid request cancelled.')}}/>
+    </section>}
+    {open && !showInksett && <section className="rounded-2xl border-2 border-orange-300 bg-orange-50 p-5">
       <h2 className="flex items-center gap-2 text-lg font-extrabold"><CreditCard size={20} />{open.status === 'initiated' ? isolatedTest ? 'Test Razorpay checkout' : 'Complete your UPI payment' : 'Payment report submitted'}</h2>
       <p className="mt-1 text-sm text-neutral-700">{termLabel(open.term)} · <strong>{formatPaiseExact(open.amount_paise)}</strong> · Request {open.id.slice(0, 8).toUpperCase()}</p>
       {open.promo_code && <p className="mt-1 text-xs font-semibold text-orange-800">Promo {open.promo_code} · {formatPaiseExact(open.discount_paise ?? 0)} off the term price</p>}

@@ -1,4 +1,5 @@
 'use client';
+import { PgLink } from '@/components/printly-pay/Access';
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
@@ -22,6 +23,7 @@ export function RestrictedShopShell({ shopName, isOpen, active, subscription, wa
           <SignOutButton portal="shop" buttonClassName="text-neutral-600 hover:bg-orange-50" />
         </div>
         <nav aria-label="Subscription and recovery" className="mx-auto flex max-w-6xl gap-1 overflow-x-auto px-2 pb-1.5">
+          {isOwner && <PgLink portal="shop" />}
           {[{ href: '/shop/subscription', label: 'Subscription' }, { href: '/shop/recovery', label: 'Open orders' }, { href: '/shop/app', label: 'Android app' }, { href: '/support', label: 'Support' }, ...(active && current.active ? [{ href: '/shop', label: 'Dashboard' }] : [])].map(({ href, label }) => (
             <Link key={href} href={href} className={cn('whitespace-nowrap rounded-lg px-3 py-2 text-sm font-semibold', pathname === href || pathname.startsWith(`${href}/`) ? 'bg-orange-50 text-orange-800' : 'text-neutral-600 hover:bg-neutral-100')}>{label}</Link>
           ))}

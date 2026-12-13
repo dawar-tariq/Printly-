@@ -1,6 +1,7 @@
 import { readJsonBody } from '@/lib/request-body';
 import { z } from 'zod';
-import { getSessionProfile, jsonError, jsonOk } from '@/lib/api';
+import { jsonError, jsonOk } from '@/lib/api';
+import { billingSession } from '@/lib/inksett-billing';
 import { createAdminSupabase } from '@/lib/supabase';
 import { isValidUpiId } from '@/lib/upi';
 import { subscriptionMutationError } from '@/lib/subscription-server';
@@ -24,8 +25,8 @@ const pageNumber = (value: string | null) => {
 };
 
 export async function GET(req: Request) {
-  const session = await getSessionProfile();
-  if (!session || session.profile?.role !== 'admin') return jsonError(403, 'forbidden', 'Admin only.');
+  const session = await billingSession(req);
+  if (!session) return jsonError(403, 'forbidden', 'Admin only.');
   const params = new URL(req.url).searchParams;
   const page = pageNumber(params.get('page'));
   const pendingPage = pageNumber(params.get('pending_page'));
@@ -56,7 +57,7 @@ export async function GET(req: Request) {
   const byId = new Map((names.data ?? []).map((s) => [s.id, s]));
   const byPilot = new Map((pilots.data ?? []).map((p) => [p.shop_id, p]));
   return jsonOk({
-    plan: plan.data,
+    plan: plan.data, billingOnly: session.limited, strictReview: session.strict,
     shops: shopRows.map((s) => ({ ...s, subscription: byShop.get(s.id) ?? null, pilot: byPilot.get(s.id) ?? null })),
     pending: (pending.data ?? []).map((p) => ({ ...p, shop: byId.get(p.shop_id) ?? null, subscription: byShop.get(p.shop_id) ?? null })),
     history: (history.data ?? []).map((p) => ({ ...p, shop: byId.get(p.shop_id) ?? null })),
@@ -66,8 +67,8 @@ export async function GET(req: Request) {
 }
 
 export async function PUT(req: Request) {
-  const session = await getSessionProfile();
-  if (!session || session.profile?.role !== 'admin') return jsonError(403, 'forbidden', 'Admin only.');
+  const session = await billingSession(req);
+  if (!session) return jsonError(403, 'forbidden', 'Admin only.');
   const parsed = settingsInput.safeParse(await readJsonBody(req));
   if (!parsed.success) return jsonError(422, 'validation', 'Enter valid prices, UPI details and reminder days.');
   const { expected_version, ...changes } = parsed.data;

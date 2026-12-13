@@ -4,6 +4,7 @@ import { jsonOk, jsonError } from '@/lib/api';
 import { enforcePublicRateLimit } from '@/lib/rate-limit';
 import { isDefiniteDatabaseRejection } from '@/lib/database-error';
 import { createAdminSupabase } from '@/lib/supabase';
+import { isValidUpiId } from '@/lib/upi';
 import { shopSignupInput } from '@/lib/contracts';
 import { SHOP_SIGNUP_POLICY_REVISION } from '@/lib/shop-signup-consent';
 import { isGstinFormat, normalizeGstin, publicShopPath } from '@/lib/shop-identity';
@@ -47,6 +48,7 @@ export async function POST(req: Request) {
   catch (error) { return jsonError(422, 'validation', proofSubmissionError(error)); }
   const parsed = shopSignupInput.safeParse(submission.payload);
   if (!parsed.success) return jsonError(422, 'validation', parsed.error.issues[0]?.message ?? 'Invalid input');
+  if (parsed.data.upi_id?.trim() && !isValidUpiId(parsed.data.upi_id)) return jsonError(422,'upi','Enter a valid merchant UPI ID.');
   const attribution = attributionInput.safeParse(submission.payload);
   if (!attribution.success) return jsonError(422, 'invalid_referral_code', 'Check the referral code and try again.');
   const { referral_code } = attribution.data;
@@ -130,7 +132,7 @@ export async function POST(req: Request) {
         p_shop: {
           id: shopId, owner_id: userId, slug: `shop-${code.toLowerCase()}`, short_code: code,
           name: shopName, owner_name: d.owner_name.trim(), address: d.address.trim(), city: d.city.trim(),
-          phone: d.phone.trim(), gstin, upi_id: d.upi_id || null,
+          phone: d.phone.trim(), gstin, upi_id: d.upi_id?.trim() || null,
         },
         p_onboarding: onboarding,
         p_services: d.services ?? ['print', 'photocopy', 'scan', 'bind', 'laminate'],
