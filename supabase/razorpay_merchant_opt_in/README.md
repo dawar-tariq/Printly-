@@ -1,6 +1,8 @@
 # Merchant-owned Razorpay — isolated TEST release
 
-Implemented in source; **not installed, deployed, or enabled by this change**.
+Implemented in source. For the current QA installation, deployment and activation evidence, see
+[`review/merchant-razorpay-test/ACTIVATION-STATUS.md`](../../review/merchant-razorpay-test/ACTIVATION-STATUS.md).
+Production is not installed or enabled by this feature.
 These are optional scripts, deliberately outside automatic numbered migrations.
 Do not execute on the production database. Existing migrations 0039–0052 and
 legacy UPI/cash flows are unchanged.
@@ -22,7 +24,7 @@ legacy UPI/cash flows are unchanged.
   requires shop auto-print opt-in and an online, authorized compatible device.
   Unsupported media/finishing and uncertain physical claims remain for review.
 
-## Isolated installation (operator checklist; not performed here)
+## Isolated installation (operator checklist; do not blindly rerun on QA)
 
 1. Independently confirm the **isolated QA** database/site/project:
    `https://rahfmpsdbwbktlobntkm.supabase.co`,
@@ -51,7 +53,8 @@ legacy UPI/cash flows are unchanged.
 6. Set a separate random server-only `PRINTLY_MERCHANT_RECONCILE_SECRET`
    (at least 32 characters). Configure a **test-only** scheduler, every minute,
    to POST `/api/razorpay-test/reconcile` with that value as the Bearer token.
-   This change deliberately does not install a public cron or modify vercel.json.
+   The optional `recovery_scheduler.sql` installs a private QA pg_cron/pg_net
+   dispatcher using the matching Vault token; it does not modify vercel.json.
    The worker retries the durable webhook inbox and fairly checks up to five
    ready reservations per run, including payments whose webhook never arrived.
    Do not enable for testers without validating this scheduler.

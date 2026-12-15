@@ -1,5 +1,7 @@
 # Isolated test deployment
 
+> Historical settings-only rollout below. Superseded by [ACTIVATION-STATUS.md](ACTIVATION-STATUS.md): QA checkout is now enabled, the remaining SQL is installed, and authenticated recovery has returned HTTP 200. Production remains unchanged.
+
 User authorized deployment to the existing test version only.
 
 - Source commit pushed: `b77d59e9793157205fb0c62e57d0c8fb161fa6d2`.
