@@ -1,0 +1,18 @@
+import { readFileSync } from 'node:fs';
+import { PGlite } from '@electric-sql/pglite';
+import { beforeAll, afterAll, beforeEach, describe, it, expect } from 'vitest';
+let db:PGlite;
+const id='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', shop='bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
+beforeAll(async()=>{db=new PGlite();await db.exec(`create role anon;create role authenticated;create role service_role;
+create table public.orders(id uuid primary key,shop_id uuid,status text,payment_status text,payment_method text,total_paise int,token text,token_date date,utr text,updated_at timestamptz);
+create table public.payments(order_id uuid primary key references public.orders(id),provider text,amount_paise int,status text,raw jsonb,confirmed_at timestamptz,utr text,updated_at timestamptz);
+create table public.order_status_events(order_id uuid,from_status text,to_status text,note text);
+create function public.next_token(uuid) returns text language sql as $$ select 'T001'::text $$;
+create function public.commit_draft_checkout(p_order_id uuid,p_version bigint,p_rates jsonb,p_gst_bps integer,p_shop jsonb,p_lines jsonb,p_checkout jsonb) returns jsonb language plpgsql as $$ begin update public.orders set status='draft',payment_status='pending',payment_method='upi',total_paise=(p_checkout->>'total_paise')::int where id=p_order_id;insert into public.payments(order_id,provider,amount_paise,status,raw) values(p_order_id,'upi',(p_checkout->>'total_paise')::int,'created','{}');return '{}'::jsonb;end $$;`);await db.exec(readFileSync('supabase/migrations/0050_razorpay_customer_orders_qa.sql','utf8'));});
+afterAll(async()=>{await db?.close()});
+beforeEach(async()=>{await db.exec('truncate public.razorpay_test_customer_orders,public.payments,public.order_status_events,public.orders cascade');await db.query("insert into public.orders(id,shop_id,status,payment_status) values($1,$2,'draft','pending')",[id,shop]);await db.query(`select public.commit_test_razorpay_customer_checkout($1,0,'[]',0,'{}','[]','{"method":"upi","total_paise":100}')`,[id]);});
+describe('isolated test customer gateway',()=>{
+ it('claims once, verifies and queues exactly once',async()=>{const claim=await db.query<any>('select public.claim_test_customer_order($1) as v',[id]);expect(claim.rows[0].v.claimed).toBe(true);expect((await db.query<any>('select public.claim_test_customer_order($1) as v',[id])).rows[0].v.claimed).toBe(false);await db.query("select public.bind_test_customer_order($1,'order_123')",[id]);await db.query("select public.finish_test_customer_payment($1,'order_123','pay_123456')",[id]);await db.query("select public.finish_test_customer_payment($1,'order_123','pay_123456')",[id]);expect((await db.query<any>('select status,payment_status,token from public.orders')).rows[0]).toEqual({status:'queued',payment_status:'confirmed',token:'T001'});expect((await db.query('select * from public.order_status_events')).rows).toHaveLength(1);});
+ it('blocks manual confirmation and mismatched gateway IDs',async()=>{await expect(db.query("update public.orders set payment_status='submitted' where id=$1",[id])).rejects.toThrow('TEST_GATEWAY_PAYMENT_PENDING');await db.query('select public.claim_test_customer_order($1)',[id]);await db.query("select public.bind_test_customer_order($1,'order_123')",[id]);await expect(db.query("select public.finish_test_customer_payment($1,'order_wrong','pay_123456')",[id])).rejects.toThrow('ORDER_MISMATCH');});
+ it('denies client roles',async()=>{await db.exec('set role authenticated');try{await expect(db.query('select public.claim_test_customer_order($1)',[id])).rejects.toThrow(/permission denied/i)}finally{await db.exec('reset role')}});
+});

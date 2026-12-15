@@ -1,0 +1,175 @@
+
+> printly@0.1.0 build
+> next build
+
+   ▲ Next.js 15.5.29
+
+   Creating an optimized production build ...
+ ✓ Compiled successfully in 14.2s
+   Linting and checking validity of types ...
+   Collecting page data ...
+   Generating static pages (0/77) ...
+   Generating static pages (19/77)
+   Generating static pages (38/77)
+   Generating static pages (57/77)
+ ✓ Generating static pages (77/77)
+   Finalizing page optimization ...
+   Collecting build traces ...
+
+Route (app)                                           Size  First Load JS
+┌ ○ /                                                189 B         114 kB
+├ ○ /_not-found                                      360 B         104 kB
+├ ƒ /.well-known/assetlinks.json                     360 B         104 kB
+├ ○ /about                                           878 B         115 kB
+├ ○ /accessibility                                   878 B         115 kB
+├ ƒ /admin                                         3.17 kB         215 kB
+├ ƒ /admin/affiliates                              5.14 kB         108 kB
+├ ƒ /admin/billing                                 1.39 kB         248 kB
+├ ƒ /admin/disputes                                2.77 kB         113 kB
+├ ○ /admin/login                                     141 B         186 kB
+├ ƒ /admin/notifications                           16.1 kB         144 kB
+├ ƒ /admin/settings                                4.61 kB         177 kB
+├ ƒ /admin/shops                                   5.25 kB         119 kB
+├ ƒ /admin/shops/[id]                              7.67 kB         122 kB
+├ ƒ /admin/subscriptions                             740 B         171 kB
+├ ƒ /admin/support                                 3.77 kB         107 kB
+├ ƒ /affiliate                                       682 B         115 kB
+├ ƒ /affiliate/auth/callback                         360 B         104 kB
+├ ƒ /affiliate/dashboard                           7.94 kB         115 kB
+├ ƒ /affiliate/join                                2.48 kB         179 kB
+├ ƒ /api/admin/affiliates/payouts                    360 B         104 kB
+├ ƒ /api/admin/analytics                             360 B         104 kB
+├ ƒ /api/admin/billing                               360 B         104 kB
+├ ƒ /api/admin/disputes                              360 B         104 kB
+├ ƒ /api/admin/login-attempt                         360 B         104 kB
+├ ƒ /api/admin/notifications                         360 B         104 kB
+├ ƒ /api/admin/pg                                    360 B         104 kB
+├ ƒ /api/admin/programme-earnings                    360 B         104 kB
+├ ƒ /api/admin/programme-earnings/detail             360 B         104 kB
+├ ƒ /api/admin/razorpay-test-settings                360 B         104 kB
+├ ƒ /api/admin/settings                              360 B         104 kB
+├ ƒ /api/admin/shops                                 360 B         104 kB
+├ ƒ /api/admin/shops/[id]                            360 B         104 kB
+├ ƒ /api/admin/shops/[id]/kyc                        360 B         104 kB
+├ ƒ /api/admin/shops/[id]/name-proof                 360 B         104 kB
+├ ƒ /api/admin/subscriptions                         360 B         104 kB
+├ ƒ /api/admin/subscriptions/offers                  360 B         104 kB
+├ ƒ /api/admin/subscriptions/permanent               360 B         104 kB
+├ ƒ /api/admin/subscriptions/pilot                   360 B         104 kB
+├ ƒ /api/admin/subscriptions/review                  360 B         104 kB
+├ ƒ /api/admin/support                               360 B         104 kB
+├ ƒ /api/admin/support/[id]                          360 B         104 kB
+├ ƒ /api/affiliate/payment-details                   360 B         104 kB
+├ ƒ /api/affiliate/register                          360 B         104 kB
+├ ƒ /api/affiliate/summary                           360 B         104 kB
+├ ƒ /api/auth/login-attempt                          360 B         104 kB
+├ ƒ /api/cron/native-order-push                      360 B         104 kB
+├ ƒ /api/demo/photo-background                       360 B         104 kB
+├ ƒ /api/disputes                                    360 B         104 kB
+├ ƒ /api/inksett/device                              360 B         104 kB
+├ ƒ /api/inksett/gmail                               360 B         104 kB
+├ ƒ /api/inksett/gmail/callback                      360 B         104 kB
+├ ƒ /api/inksett/link                                360 B         104 kB
+├ ƒ /api/native/v1/app-release                       360 B         104 kB
+├ ƒ /api/native/v1/config                            360 B         104 kB
+├ ƒ /api/native/v1/experience                        360 B         104 kB
+├ ƒ /api/native/v1/shop/[...parts]                   360 B         104 kB
+├ ƒ /api/native/v1/test-environment                  360 B         104 kB
+├ ƒ /api/orders                                      360 B         104 kB
+├ ƒ /api/orders/[id]/acceptance-image                360 B         104 kB
+├ ƒ /api/orders/[id]/files                           360 B         104 kB
+├ ƒ /api/orders/[id]/files/[fileId]                  360 B         104 kB
+├ ƒ /api/orders/[id]/files/[fileId]/edit             360 B         104 kB
+├ ƒ /api/orders/[id]/files/[fileId]/finalize         360 B         104 kB
+├ ƒ /api/orders/[id]/import-dropbox                  360 B         104 kB
+├ ƒ /api/orders/[id]/items                           360 B         104 kB
+├ ƒ /api/orders/[id]/pay                             360 B         104 kB
+├ ƒ /api/orders/[id]/pay/recover                     360 B         104 kB
+├ ƒ /api/orders/[id]/payment-submitted               360 B         104 kB
+├ ƒ /api/orders/[id]/photo-background                360 B         104 kB
+├ ƒ /api/orders/[id]/quote                           360 B         104 kB
+├ ƒ /api/orders/[id]/razorpay-test                   360 B         104 kB
+├ ƒ /api/orders/[id]/review                          360 B         104 kB
+├ ƒ /api/orders/[id]/track                           360 B         104 kB
+├ ƒ /api/print-agent                                 360 B         104 kB
+├ ƒ /api/printly-pay/brand                           360 B         104 kB
+├ ƒ /api/razorpay-test/reconcile                     360 B         104 kB
+├ ƒ /api/razorpay-test/webhook/[version]             360 B         104 kB
+├ ƒ /api/shop/app-release                            360 B         104 kB
+├ ƒ /api/shop/availability                           360 B         104 kB
+├ ƒ /api/shop/board                                  360 B         104 kB
+├ ƒ /api/shop/inventory                              360 B         104 kB
+├ ƒ /api/shop/inventory/[id]                         360 B         104 kB
+├ ƒ /api/shop/me                                     360 B         104 kB
+├ ƒ /api/shop/name-check                             360 B         104 kB
+├ ƒ /api/shop/name-proof                             360 B         104 kB
+├ ƒ /api/shop/orders                                 360 B         104 kB
+├ ƒ /api/shop/orders/[id]                            360 B         104 kB
+├ ƒ /api/shop/orders/[id]/confirm-payment            360 B         104 kB
+├ ƒ /api/shop/orders/[id]/files/[fileId]/download    360 B         104 kB
+├ ƒ /api/shop/orders/[id]/files/[fileId]/preview     360 B         104 kB
+├ ƒ /api/shop/orders/[id]/status                     360 B         104 kB
+├ ƒ /api/shop/pg                                     360 B         104 kB
+├ ƒ /api/shop/print-device                           360 B         104 kB
+├ ƒ /api/shop/qr                                     360 B         104 kB
+├ ƒ /api/shop/rate-card                              360 B         104 kB
+├ ƒ /api/shop/razorpay-test-settings                 360 B         104 kB
+├ ƒ /api/shop/recovery                               360 B         104 kB
+├ ƒ /api/shop/referral-code                          360 B         104 kB
+├ ƒ /api/shop/referral-progress                      360 B         104 kB
+├ ƒ /api/shop/reports                                360 B         104 kB
+├ ƒ /api/shop/settings                               360 B         104 kB
+├ ƒ /api/shop/signup                                 360 B         104 kB
+├ ƒ /api/shop/standee                                360 B         104 kB
+├ ƒ /api/shop/subscription                           360 B         104 kB
+├ ƒ /api/shop/subscription/razorpay-test             360 B         104 kB
+├ ƒ /api/shop/subscription/status                    360 B         104 kB
+├ ƒ /api/shops/[slug]/public                         360 B         104 kB
+├ ƒ /api/support                                     360 B         104 kB
+├ ƒ /api/support/conversation                        360 B         104 kB
+├ ○ /contact                                         878 B         115 kB
+├ ○ /cookies                                         878 B         115 kB
+├ ○ /copyright                                       878 B         115 kB
+├ ○ /demo/approval                                 1.87 kB         105 kB
+├ ○ /demo/crop                                     3.22 kB         286 kB
+├ ○ /demo/photo-printing                           4.89 kB         118 kB
+├ ○ /faq                                             878 B         115 kB
+├ ○ /login                                           142 B         186 kB
+├ ○ /my-orders                                     1.75 kB         108 kB
+├ ○ /owner-app                                     7.21 kB         114 kB
+├ ƒ /pricing                                         878 B         115 kB
+├ ○ /privacy                                         878 B         115 kB
+├ ƒ /refer                                          2.6 kB         117 kB
+├ ○ /refunds                                         878 B         115 kB
+├ ○ /robots.txt                                      360 B         104 kB
+├ ƒ /s/[slug]                                        169 B         107 kB
+├ ƒ /s/[slug]/order                                  37 kB         442 kB
+├ ○ /security                                        878 B         115 kB
+├ ƒ /shop                                          8.38 kB         192 kB
+├ ƒ /shop/app                                      3.13 kB         106 kB
+├ ƒ /shop/home                                     5.32 kB         112 kB
+├ ƒ /shop/inventory                                4.16 kB         115 kB
+├ ƒ /shop/more                                       248 B         107 kB
+├ ƒ /shop/orders/[id]                                142 B         312 kB
+├ ƒ /shop/recovery                                 3.36 kB         110 kB
+├ ƒ /shop/recovery/[id]                              142 B         312 kB
+├ ƒ /shop/referrals                                3.05 kB         110 kB
+├ ƒ /shop/reports                                  3.01 kB         219 kB
+├ ƒ /shop/settings                                 12.2 kB         219 kB
+├ ○ /shop/signup                                   13.9 kB         128 kB
+├ ƒ /shop/standee                                  5.16 kB         119 kB
+├ ƒ /shop/subscription                             14.8 kB         170 kB
+├ ○ /sitemap.xml                                     360 B         104 kB
+├ ○ /support                                       4.26 kB         126 kB
+├ ○ /terms                                           878 B         115 kB
+└ ƒ /track/[id]                                    9.45 kB         208 kB
++ First Load JS shared by all                       103 kB
+  ├ chunks/1255-47926abb2a678c0a.js                46.3 kB
+  ├ chunks/4bd1b696-100b9d70ed4e49c1.js            54.2 kB
+  └ other shared chunks (total)                     2.7 kB
+
+
+ƒ Middleware                                        103 kB
+
+○  (Static)   prerendered as static content
+ƒ  (Dynamic)  server-rendered on demand

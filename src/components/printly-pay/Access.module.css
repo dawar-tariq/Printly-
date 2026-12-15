@@ -1,0 +1,9 @@
+/* The PG tab shares a route with Subscription, but only one tab is selected. */
+.entry[aria-current='page'] ~ a[href='/admin/subscriptions']:not(:hover) {
+  background: transparent;
+  color: #c7d2fe;
+}
+.entry[aria-current='page'] ~ a[href='/shop/subscription']:not(:hover) {
+  background: transparent;
+  color: #525252;
+}

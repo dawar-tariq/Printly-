@@ -1,0 +1,13 @@
+import {afterEach,expect,it,vi} from 'vitest';
+import sharp from 'sharp';
+const mocks=vi.hoisted(()=>({access:vi.fn(()=>true),limit:vi.fn(async()=>null),order:vi.fn(async()=>({data:{status:'draft',payment_method:null}}))}));
+vi.mock('@/lib/draft-access',()=>({requestHasDraftAccess:mocks.access}));
+vi.mock('@/lib/rate-limit',()=>({enforcePublicRateLimit:mocks.limit}));
+vi.mock('@/lib/supabase',()=>({createAdminSupabase:()=>({from:()=>({select:()=>({eq:()=>({maybeSingle:mocks.order})})})})}));
+import {POST} from './route';
+const params={params:Promise.resolve({id:'draft'})};
+afterEach(()=>{vi.unstubAllGlobals();vi.unstubAllEnvs();vi.clearAllMocks();mocks.access.mockReturnValue(true)});
+it('requires draft capability before any provider request',async()=>{mocks.access.mockReturnValue(false);expect((await POST(new Request('https://test',{method:'POST'}),params)).status).toBe(403)});
+it('fails closed when not configured',async()=>{vi.stubEnv('POOF_API_KEY','');expect((await POST(new Request('https://test',{method:'POST'}),params)).status).toBe(503)});
+it('does not forward invalid images',async()=>{vi.stubEnv('POOF_API_KEY','test-only');const fetcher=vi.fn();vi.stubGlobal('fetch',fetcher);expect((await POST(new Request('https://test',{method:'POST',body:'not an image'}),params)).status).toBe(422);expect(fetcher).not.toHaveBeenCalled()});
+it('keeps provider credentials server-side and returns a no-store PNG',async()=>{vi.stubEnv('POOF_API_KEY','test-only');const png=await sharp({create:{width:4,height:4,channels:4,background:'#fff'}}).png().toBuffer();const fetcher=vi.fn(async(_url:string,_init?:RequestInit)=>new Response(new Uint8Array(png)));vi.stubGlobal('fetch',fetcher);const res=await POST(new Request('https://test',{method:'POST',body:new Uint8Array(png)}),params);expect(res.status).toBe(200);expect(res.headers.get('cache-control')).toContain('no-store');expect(fetcher.mock.calls[0][0]).toBe('https://api.poof.bg/v1/remove');expect(res.headers.get('x-api-key')).toBeNull()});
