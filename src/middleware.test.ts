@@ -187,3 +187,12 @@ describe('platform maintenance', () => {
     expect((await visit('/admin/login')).status).toBe(200);
   });
 });
+
+it('keeps narrowly scoped test payment callbacks reachable during maintenance without bypassing CSRF',async()=>{
+ state.maintenance='on';for(const path of ['/api/razorpay-test/reconcile','/api/razorpay-test/webhook/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa']){
+  expect((await middleware(new NextRequest(`https://printly.test${path}`,{method:'POST'}))).headers.get('x-middleware-next')).toBe('1');
+  expect((await middleware(new NextRequest(`https://printly.test${path}`,{method:'POST',headers:{origin:'https://other.test'}}))).status).toBe(403);
+ }
+ expect((await visit('/api/razorpay-test/reconcile')).status).toBe(503);
+ expect((await middleware(new NextRequest('https://printly.test/api/razorpay-test/webhook/invalid',{method:'POST'}))).status).toBe(503);
+});

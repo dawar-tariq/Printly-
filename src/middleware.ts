@@ -58,6 +58,7 @@ export async function middleware(req: NextRequest) {
   // These exact native calls still pass through the bearer-verifying gateway.
   // Opt-out must be possible during maintenance; a best-effort display receipt
   // may also arrive while a maintenance notification is being shown.
+  const testGatewayCallback = req.method === 'POST' && (path === '/api/razorpay-test/reconcile' || /^\/api\/razorpay-test\/webhook\/[0-9a-f-]{36}$/i.test(path));
   const nativePushCleanup = path === '/api/native/v1/shop/push-device' && req.method === 'DELETE';
   const nativePushReceipt = path === '/api/native/v1/shop/push-display' && req.method === 'POST';
 
@@ -66,7 +67,7 @@ export async function middleware(req: NextRequest) {
 
   // Admin sign-in, console and APIs remain available so maintenance can always
   // be turned off. Their existing authentication and authorization still apply.
-  if (!adminPage && !isAdminApi(path) && path !== '/api/native/v1/app-release' && path !== '/api/cron/native-order-push' && !nativePushCleanup && !nativePushReceipt) {
+  if (!adminPage && !isAdminApi(path) && path !== '/api/native/v1/app-release' && path !== '/api/cron/native-order-push' && !nativePushCleanup && !nativePushReceipt && !testGatewayCallback) {
     // The public update policy, authenticated worker and narrow native
     // cleanup/receipt calls must remain reachable during maintenance.
     const maintenance = await readMaintenanceState();

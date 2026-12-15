@@ -1,3 +1,6 @@
+vi.mock('@/lib/rate-limit',()=>({enforcePublicRateLimit:async()=>null}));
+const gateway=vi.hoisted(()=>({enabled:vi.fn(),config:vi.fn(),legacy:vi.fn()}));
+vi.mock('@/lib/razorpay-merchant/checkout',()=>({merchantTestCheckoutEnabled:gateway.enabled,merchantConfig:gateway.config,assertLegacyUnbound:gateway.legacy}));
 import { beforeEach,describe,expect,it,vi } from 'vitest';
 const m=vi.hoisted(()=>({rpc:vi.fn(),staff:vi.fn(),config:vi.fn(),create:vi.fn(),verify:vi.fn(),recover:vi.fn()}));
 vi.mock('@/lib/api',()=>({getStaffContext:m.staff,jsonError:(status:number,code:string,message:string)=>Response.json({error:{code,message}},{status}),jsonOk:(data:unknown)=>Response.json(data)}));
@@ -15,3 +18,5 @@ describe('test checkout API',()=>{
  it('recovers captured payments from the provider using only stored order data',async()=>{m.rpc.mockResolvedValueOnce({data:{state:'ready',order_id:'order_123',amount_paise:100}}).mockResolvedValueOnce({data:{status:'approved'}});m.recover.mockResolvedValue('pay_123456');const res=await POST(req({action:'recover',purchase_id:purchase}));expect(res.status).toBe(200);expect(m.recover.mock.calls[0][1]).toEqual({orderId:'order_123',amountPaise:100});expect(m.rpc.mock.calls[1][0]).toBe('finish_razorpay_test_payment');});
  it('does not reopen an order with an uncertain outcome',async()=>{m.rpc.mockResolvedValueOnce({data:{state:'ready',order_id:'order_123',created:false,amount_paise:100}});expect((await POST(req({action:'order',purchase_id:purchase}))).status).toBe(409);expect(m.create).not.toHaveBeenCalled()});
 });
+
+it('reserves subscription payment against platform credentials rather than merchant/global keys',async()=>{gateway.enabled.mockReturnValue(true);gateway.config.mockResolvedValue({keyId:'rzp_test_platform',secret:'platform-secret'});m.config.mockReturnValue(null);m.rpc.mockResolvedValueOnce({data:{state:'creating',created:true,amount_paise:100}}).mockResolvedValueOnce({data:true});expect((await POST(req({action:'order',purchase_id:purchase}))).status).toBe(200);expect(m.rpc.mock.calls[0][0]).toBe('reserve_merchant_test_subscription');expect(m.create.mock.calls[0][0]).toEqual({keyId:'rzp_test_platform',secret:'platform-secret'});});

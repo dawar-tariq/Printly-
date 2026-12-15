@@ -1,3 +1,5 @@
+import {enforcePublicRateLimit} from '@/lib/rate-limit';
+import {merchantTestCheckoutEnabled,merchantConfig,assertLegacyUnbound} from '@/lib/razorpay-merchant/checkout';
 import { z } from 'zod';
 import { jsonError, jsonOk } from '@/lib/api';
 import { createAdminSupabase } from '@/lib/supabase';
@@ -12,10 +14,14 @@ const input=z.discriminatedUnion('action',[
 ]);
 const noStore={headers:{'Cache-Control':'private, no-store'}};
 export async function POST(req:Request,{params}:{params:Promise<{id:string}>}){
- const config=testRazorpayConfig(process.env);if(!config)return jsonError(404,'unavailable','Test checkout is unavailable.');
+ const merchant=merchantTestCheckoutEnabled();let config=testRazorpayConfig(process.env);if(!merchant&&!config)return jsonError(404,'unavailable','Test checkout is unavailable.');
  const {id}=await params;if(!requestHasDraftAccess(req,id))return jsonError(403,'draft_session','Order session expired. Contact the shop before paying again.');
  const parsed=input.safeParse(await readJsonBody(req));if(!parsed.success)return jsonError(422,'validation','Invalid test payment request.');
  const admin=createAdminSupabase(),body=parsed.data;
+ if(merchant){const limited=await enforcePublicRateLimit(req,body.action==='order'?'checkout':'tracking');if(limited)return limited;}
+ if(merchant){try{config=await merchantConfig(admin,'customer',id)}catch{return jsonError(503,'gateway_unavailable','Payment account unavailable. Do not pay again.')}}
+ if(!config)return jsonError(503,'gateway_unavailable','Payment account unavailable.');
+ if(!merchant){try{await assertLegacyUnbound(admin,'customer',id)}catch{return jsonError(503,'gateway_unavailable','Merchant checkout is disabled. Do not pay again.')}}
  const result=await admin.rpc(body.action==='order'?'claim_test_customer_order':'get_test_customer_order',{p_order_id:id});
  if(result.error||!result.data)return jsonError(409,'order_unavailable','Could not access this test payment.');
  const order=result.data as {state:string;amount_paise:number;gateway_order_id?:string;claimed?:boolean};

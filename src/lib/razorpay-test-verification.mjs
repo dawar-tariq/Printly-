@@ -12,6 +12,6 @@ export function verifyRazorpayCheckoutSignature(orderId, paymentId, signature, s
 
 export function matchesCapturedTestPayment(payment, expected) {
   return !!payment && !!expected && payment.id === expected.paymentId && payment.order_id === expected.orderId &&
-    payment.status === 'captured' && payment.captured === true && payment.currency === 'INR' &&
+    payment.status === 'captured' && payment.captured === true && payment.amount_refunded === 0 && payment.currency === 'INR' &&
     Number.isSafeInteger(expected.amountPaise) && expected.amountPaise > 0 && payment.amount === expected.amountPaise;
 }

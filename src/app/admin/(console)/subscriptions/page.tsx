@@ -1,4 +1,5 @@
 'use client';
+import {RazorpayTestSettings} from '@/components/RazorpayTestSettings';
 import { PgView } from '@/components/printly-pay/Access';
 import { BillingTeam } from '@/components/inksett/BillingTeam';
 import { LinkDesk } from '@/components/inksett/LinkDesk';
@@ -112,6 +113,7 @@ function SubscriptionWorkspace() {
     {notice && <div role="status" className="rounded-xl border border-green-200 bg-green-50 p-3 text-sm text-green-800">{notice}</div>}
 
     {!data.billingOnly && <LinkDesk />}
+    {!data.billingOnly && <RazorpayTestSettings area="admin" />}
     {!data.billingOnly && data.strictReview && <BillingTeam />}
     {data.billingOnly && <div className="rounded-xl bg-indigo-50 p-3 text-sm text-indigo-950">Subscription access only. Shop orders, team changes, promotions and free access grants remain with their authorised managers.</div>}
     <section className="card p-5"><h2 className="flex items-center gap-2 text-lg font-extrabold"><CreditCard size={19} className="text-indigo-600" />Plan and payment settings</h2>

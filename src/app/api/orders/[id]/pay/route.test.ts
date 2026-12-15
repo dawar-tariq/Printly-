@@ -1,3 +1,5 @@
+const merchant=vi.hoisted(()=>({enabled:vi.fn(),available:vi.fn(),rpcNames:[] as string[]}));
+vi.mock('@/lib/razorpay-merchant/checkout',()=>({merchantTestCheckoutEnabled:merchant.enabled,gatewayAvailable:merchant.available}));
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { makeDraftToken } from '@/lib/draft-access';
 import { computeQuote } from '@/lib/pricing';
@@ -24,8 +26,8 @@ function admin() {
       return { select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: state.payment, error: null }) }) }) };
     },
     rpc: async (name: string, args: Record<string, unknown>) => {
-      if (name !== 'commit_draft_checkout' && name !== 'commit_test_razorpay_customer_checkout') throw new Error(`Unexpected RPC ${name}`);
-      state.rpcCalls.push(args);
+      if (name !== 'commit_draft_checkout' && name !== 'commit_test_razorpay_customer_checkout' && name !== 'commit_merchant_test_customer_checkout') throw new Error(`Unexpected RPC ${name}`);
+      state.rpcCalls.push(args); merchant.rpcNames.push(name);
       if (state.rpcError) return { data: null, error: { message: state.rpcError } };
       const checkout = args.p_checkout as Record<string, unknown>;
       const shop = args.p_shop as Record<string, unknown>;
@@ -55,6 +57,7 @@ const pay = (overrides: Record<string, unknown> = {}, authenticated = true) => P
 }), params);
 
 beforeEach(() => {
+  merchant.enabled.mockReturnValue(false);merchant.available.mockResolvedValue(false);merchant.rpcNames=[];
   vi.stubEnv('SUPABASE_SERVICE_ROLE_KEY', secret);
   vi.stubEnv('PRINTLY_ISOLATED_TEST', '0'); state.gatewayConfig.mockReturnValue(null);
   state.order = { id: orderId, shop_id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', draft_version: 3, status: 'draft', payment_method: null, payment_status: 'pending',
@@ -194,3 +197,6 @@ describe('checkout uses the quote the customer reviewed', () => {
     expect(state.rpcCalls).toHaveLength(0);
   });
 });
+
+it('atomically commits the merchant-bound checkout without requiring UPI or global keys',async()=>{vi.stubEnv('PRINTLY_ISOLATED_TEST','1');merchant.enabled.mockReturnValue(true);merchant.available.mockResolvedValue(true);(state.order.shops as any).upi_id=null;const result=await pay({method:'upi'});expect(result.status).toBe(200);expect(await result.json()).toMatchObject({mode:'razorpay_test',total_paise:944});expect(merchant.rpcNames).toEqual(['commit_merchant_test_customer_checkout']);expect(merchant.available.mock.calls.at(-1)?.[1]).toBe(`shop:${state.order.shop_id}`)});
+it('does not start checkout if this shop lacks merchant credentials, while cash remains available',async()=>{vi.stubEnv('PRINTLY_ISOLATED_TEST','1');merchant.enabled.mockReturnValue(true);merchant.available.mockResolvedValue(false);expect((await pay({method:'upi'})).status).toBe(503);expect(state.rpcCalls).toHaveLength(0);expect((await pay({method:'cod'})).status).toBe(200);expect(merchant.rpcNames).toEqual(['commit_draft_checkout'])});

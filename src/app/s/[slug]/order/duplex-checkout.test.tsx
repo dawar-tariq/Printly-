@@ -256,3 +256,10 @@ describe('customer duplex checkout', () => {
     expect(attempts[1]).toEqual(attempts[0]);
   });
 });
+
+it('offers Pay now / Pay by cash and safely disables online payment when merchant keys are missing',async()=>{
+ vi.stubEnv('NEXT_PUBLIC_PRINTLY_ISOLATED_TEST','1');const mock=vi.mocked(fetch),original=mock.getMockImplementation()!;
+ mock.mockImplementation(async(input,init)=>{if(String(input).startsWith('/api/shops/'))return Response.json({shop:{name:'Synthetic',status:'active'},accepting_orders:true,merchant_gateway:true,gateway_available:false,services:[{service:'print',enabled:true}]});return original(input,init)});
+ await goToDuplex();const online=screen.getAllByRole('button',{name:'Pay now'}) as HTMLButtonElement[];expect(online.every(b=>b.disabled)).toBe(true);
+ fireEvent.click(screen.getByRole('button',{name:'Pay by cash'}));expect(screen.getAllByRole('button',{name:'Pay by cash'})).toHaveLength(2);expect(screen.getByText(/Online test payment is not configured/)).toBeTruthy();
+});

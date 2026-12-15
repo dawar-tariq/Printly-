@@ -14,9 +14,9 @@ describe('test checkout verification', () => {
   });
   it('requires a captured INR payment for the exact server-expected order, payment, and amount',()=>{
     const expected={orderId:order,paymentId:payment,amountPaise:50000};
-    const valid={id:payment,order_id:order,status:'captured',captured:true,currency:'INR',amount:50000};
+    const valid={id:payment,order_id:order,status:'captured',captured:true,amount_refunded:0,currency:'INR',amount:50000};
     assert.equal(matchesCapturedTestPayment(valid,expected),true);
-    for (const change of [{status:'authorized'},{captured:false},{amount:1},{order_id:'order_OTHER'},{id:'pay_OTHER'},{currency:'USD'}]) assert.equal(matchesCapturedTestPayment({...valid,...change},expected),false);
+    for (const change of [{amount_refunded:1},{amount_refunded:undefined},{status:'authorized'},{captured:false},{amount:1},{order_id:'order_OTHER'},{id:'pay_OTHER'},{currency:'USD'}]) assert.equal(matchesCapturedTestPayment({...valid,...change},expected),false);
     assert.equal(matchesCapturedTestPayment(valid,{...expected,amountPaise:0}),false);
   });
 });

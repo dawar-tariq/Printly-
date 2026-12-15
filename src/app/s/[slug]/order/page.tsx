@@ -53,6 +53,7 @@ interface UploadedFile {
   pendingPath?: string;
 }
 interface ShopPublic {
+  merchant_gateway?: boolean; gateway_available?: boolean;
   shop: { slug: string; name: string; city: string; upi_id: string | null; eta_minutes: number; rating_avg: number; rating_count: number; status: string; is_open: boolean };
   accepting_orders: boolean;
   services: { service: string; enabled: boolean }[];
@@ -910,18 +911,19 @@ function OrderWizardForShop({ slug }: { slug: string }) {
 
             {quoteLoading && <p role="status" className="mt-3 text-center text-sm text-neutral-500">{t.calculating}</p>}
             {!quoteLoading && !quote && <button type="button" disabled={busy} onClick={() => setQuoteRefresh((value) => value + 1)} className="btn btn-ghost mt-3 w-full min-h-11 text-sm">{t.retryTotal}</button>}
+            {shopData?.merchant_gateway && !shopData.gateway_available && <p role="status" className="mt-3 text-sm text-amber-900">Online test payment is not configured. Choose Pay by cash.</p>}
             {/* method tabs */}
             <div className="grid grid-cols-2 gap-2 mt-3">
               {(['upi', 'cod'] as const).map((m) => (
-                <button key={m} disabled={busy || recoveryPossible} onClick={() => setMethod(m)} className={cn('h-12 rounded-xl border-2 font-bold text-sm flex items-center justify-center gap-2 disabled:opacity-60', method === m ? 'border-orange-600 bg-orange-50 text-orange-900' : 'border-neutral-200 bg-white')}>
-                  {m === 'upi' ? <><Wallet size={16} /> {isolatedTest ? 'Razorpay test' : t.upi}</> : <><Banknote size={16} /> {t.cash}</>}
+                <button key={m} disabled={busy || recoveryPossible || (m === 'upi' && shopData?.merchant_gateway === true && !shopData.gateway_available)} onClick={() => setMethod(m)} className={cn('h-12 rounded-xl border-2 font-bold text-sm flex items-center justify-center gap-2 disabled:opacity-60', method === m ? 'border-orange-600 bg-orange-50 text-orange-900' : 'border-neutral-200 bg-white')}>
+                  {m === 'upi' ? <><Wallet size={16} /> {shopData?.merchant_gateway ? 'Pay now' : isolatedTest ? 'Razorpay test' : t.upi}</> : <><Banknote size={16} /> {shopData?.merchant_gateway ? 'Pay by cash' : t.cash}</>}
                 </button>
               ))}
             </div>
 
             {recoveryPossible && <p className="mt-3 text-xs text-amber-900">The last checkout may have started. Retry the same details below; if you already paid, contact the shop before paying again. {!recoverySaved && 'Keep this tab open: this browser could not save a recovery reference for reload.'}</p>}
-            <button disabled={busy || quoteLoading || !quote || (!shopData?.accepting_orders && !recoveryPossible)} onClick={submitPayment} className="btn btn-primary w-full py-4 text-lg mt-4">
-              {busy ? <Loader2 size={20} className="animate-spin" /> : recoveryPossible ? 'Retry checkout safely' : method === 'upi' ? isolatedTest ? 'Continue to test checkout' : t.proceedPay : t.placeCash}
+            <button disabled={busy || quoteLoading || !quote || (!shopData?.accepting_orders && !recoveryPossible) || (!recoveryPossible && method === 'upi' && shopData?.merchant_gateway === true && !shopData.gateway_available)} onClick={submitPayment} className="btn btn-primary w-full py-4 text-lg mt-4">
+              {busy ? <Loader2 size={20} className="animate-spin" /> : recoveryPossible ? 'Retry checkout safely' : method === 'upi' ? shopData?.merchant_gateway ? 'Pay now' : isolatedTest ? 'Continue to test checkout' : t.proceedPay : shopData?.merchant_gateway ? 'Pay by cash' : t.placeCash}
             </button>
             <p className="mt-2 text-center text-[11px] text-neutral-400 flex items-center justify-center gap-1"><ShieldCheck size={12} /> {isolatedTest ? 'Test only: do not send money.' : t.directPayment}</p>
           </section>

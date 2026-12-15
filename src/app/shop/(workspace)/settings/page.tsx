@@ -1,4 +1,5 @@
 'use client';
+import {RazorpayTestSettings} from '@/components/RazorpayTestSettings';
 import { LinkDesk } from '@/components/inksett/LinkDesk';
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -384,6 +385,7 @@ export default function ShopSettingsPage() {
         <p className="mt-3 text-[10px] text-neutral-500 flex items-start gap-1"><Info size={11} className="mt-0.5 shrink-0" />Empty dimensions mean “any / default”; the most specific matching rate is used. For predictable duplex pricing, set its size, colour and GSM to match the intended options. Conflicting equally specific physical-sheet rates cannot be saved. To change sides on a physical-sheet row, first change its billing unit. Customers see the calculation before paying.</p>
       </section>
 
+      {claim?.isOwner && <RazorpayTestSettings area="shop" />}
       <div id="account-security" className="scroll-mt-24"><AccountPassword portal="shop" /></div>
     </div>
   );

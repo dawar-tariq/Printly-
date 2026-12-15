@@ -19,7 +19,7 @@ import { SUBSCRIPTION_TERMS, subscriptionDate, termLabel, type ShopSubscription,
 import { useSubscriptionState } from '@/lib/use-subscription-state';
 import styles from '../billing-pages.module.css';
 
-type Data = { shop: { id: string; name: string; short_code: string }; is_owner: boolean; subscription: ShopSubscription | null; plan: SubscriptionPlan; purchases: SubscriptionPurchase[]; announcements?: VisibleAnnouncement[]; offers_unavailable?: boolean };
+type Data = { merchant_gateway?: boolean; gateway_available?: boolean; shop: { id: string; name: string; short_code: string }; is_owner: boolean; subscription: ShopSubscription | null; plan: SubscriptionPlan; purchases: SubscriptionPurchase[]; announcements?: VisibleAnnouncement[]; offers_unavailable?: boolean };
 const statusText = { active: 'Active', expiring: 'Expiring soon', expired: 'Expired', not_subscribed: 'Not subscribed', permanent: 'Permanent access' };
 const purchaseText = { initiated: 'Payment not reported', submitted: 'Awaiting verification', approved: 'Approved', rejected: 'Not approved', cancelled: 'Cancelled' };
 
@@ -170,7 +170,7 @@ function SubscriptionWorkspace() {
 
   const open = data.purchases.find((p) => p.status === 'initiated' || p.status === 'submitted');
   const showInksett = inksettEnabled && !!open && state.status !== 'permanent' && data.is_owner && open.amount_paise > 0;
-  const readyToPay = !!data.plan.upi_id && !!data.plan.payee_name;
+  const readyToPay = data.merchant_gateway ? data.gateway_available === true : !!data.plan.upi_id && !!data.plan.payee_name;
   const priceFor = (term: SubscriptionTerm) => term === 'monthly' ? data.plan.monthly_paise : term === 'six_months' ? data.plan.six_months_paise : data.plan.yearly_paise;
 
   return <div className="mx-auto max-w-6xl space-y-6 pb-10">
@@ -257,7 +257,7 @@ function SubscriptionWorkspace() {
           <div className="my-4"><SavingsBreakdown base={quote.base_paise} reference={quote.monthly_reference_paise} discount={quote.discount_paise} /></div>
           <div className="flex items-end justify-between gap-4 border-t border-orange-200 pt-4"><span className="text-sm font-bold">You pay</span><strong className="text-2xl font-extrabold">{formatPaiseExact(quote.amount_paise)}</strong></div>
           <p className="mt-3 text-xs leading-5 text-neutral-600">{isolatedTest ? 'Test request only. Do not make a real payment.' : quote.amount_paise === 0 ? 'No UPI payment or manual approval needed. Confirming immediately adds this term.' : 'A one-time UPI payment and independent Printly verification are required before this term activates.'}</p>
-          <button onClick={() => void start()} disabled={busy || needsRefresh || (quote.amount_paise > 0 && !readyToPay)} className="btn btn-primary mt-4 min-h-11 w-full px-4 text-sm">{busy ? <Loader2 size={16} className="animate-spin" /> : quote.amount_paise === 0 ? 'Activate for free' : isolatedTest ? 'Continue to test checkout' : 'Continue to UPI payment'} <ArrowRight size={16} /></button>
+          <button onClick={() => void start()} disabled={busy || needsRefresh || (quote.amount_paise > 0 && !readyToPay)} className="btn btn-primary mt-4 min-h-11 w-full px-4 text-sm">{busy ? <Loader2 size={16} className="animate-spin" /> : quote.amount_paise === 0 ? 'Activate for free' : data.merchant_gateway ? 'Pay now' : isolatedTest ? 'Continue to test checkout' : 'Continue to UPI payment'} <ArrowRight size={16} /></button>
         </> : <p className="mt-4 text-sm text-neutral-500">Your current quote will appear here.</p>}
       </div>
     </section>}

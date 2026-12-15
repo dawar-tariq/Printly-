@@ -1,0 +1,110 @@
+TAP version 13
+# Subtest: Razorpay test client
+    # Subtest: fails closed outside the isolated test environment or for a live key
+    ok 1 - fails closed outside the isolated test environment or for a live key
+      ---
+      duration_ms: 1.019998
+      type: 'test'
+      ...
+    # Subtest: creates a test order from server amount and rejects inconsistent responses
+    ok 2 - creates a test order from server amount and rejects inconsistent responses
+      ---
+      duration_ms: 23.396753
+      type: 'test'
+      ...
+    # Subtest: does not query for bad signatures and only accepts a captured matching payment
+    ok 3 - does not query for bad signatures and only accepts a captured matching payment
+      ---
+      duration_ms: 1.636274
+      type: 'test'
+      ...
+    # Subtest: recovers only an exact captured payment from the authenticated order response
+    ok 4 - recovers only an exact captured payment from the authenticated order response
+      ---
+      duration_ms: 1.544112
+      type: 'test'
+      ...
+    1..4
+ok 1 - Razorpay test client
+  ---
+  duration_ms: 28.732322
+  type: 'suite'
+  ...
+# Subtest: test checkout verification
+    # Subtest: binds the trusted order and payment to the signature
+    ok 1 - binds the trusted order and payment to the signature
+      ---
+      duration_ms: 0.9504
+      type: 'test'
+      ...
+    # Subtest: requires a captured INR payment for the exact server-expected order, payment, and amount
+    ok 2 - requires a captured INR payment for the exact server-expected order, payment, and amount
+      ---
+      duration_ms: 0.279983
+      type: 'test'
+      ...
+    1..2
+ok 2 - test checkout verification
+  ---
+  duration_ms: 2.357424
+  type: 'suite'
+  ...
+1..2
+# tests 6
+# suites 2
+# pass 6
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 170.784961
+[33mThe CJS build of Vite's Node API is deprecated. See https://vite.dev/guide/troubleshooting.html#vite-cjs-node-api-deprecated for more details.[39m
+
+ RUN  v2.1.9 /home/user/Printly-
+
+ ✓ src/lib/subscriptions-db.test.ts (32 tests) 3033ms
+ ✓ src/app/api/orders/[id]/pay/route.test.ts (15 tests) 52ms
+ ✓ src/middleware.test.ts (16 tests) 46ms
+ ✓ src/lib/owner-rewards-db.test.ts (8 tests) 7816ms
+   ✓ owner referral reward database prototype > qualifies only approved shops whose owner signed in, irrespective of event order 1633ms
+   ✓ owner referral reward database prototype > grants milestones once, retroactively books 10%, and retains zero-cost first approval 976ms
+   ✓ owner referral reward database prototype > reaches 10, 15 and 20 separately and books later first payments on reconciliation 910ms
+   ✓ owner referral reward database prototype > never grants a milestone twice and preserves permanent status 841ms
+   ✓ owner referral reward database prototype > reports manual-payment earnings using Indian month boundaries and enforces admin access 817ms
+   ✓ owner referral reward database prototype > processes owner rewards in bounded, rotating batches without duplicate grants 857ms
+   ✓ owner referral reward database prototype > isolates a failed referrer and retries after the cause is repaired 884ms
+   ✓ owner referral reward database prototype > does not expose reconciliation or ledger data to ordinary clients 895ms
+ ✓ src/lib/razorpay-merchant/database.test.ts (7 tests) 2262ms
+ ✓ src/app/api/shop/subscription/route.test.ts (5 tests) 36ms
+ ✓ src/lib/auto-print-foundation-db.test.ts (7 tests) 2221ms
+ ✓ src/app/api/shop/subscription/razorpay-test/route.test.ts (8 tests) 26ms
+stderr | src/app/api/admin/subscriptions/route.test.ts > admin subscription APIs > grants or revokes permanent access without a purchase and reports database failures
+Subscription operation failed: database unavailable
+
+ ✓ src/app/api/admin/subscriptions/route.test.ts (5 tests) 32ms
+ ✓ src/app/api/orders/[id]/razorpay-test/route.test.ts (7 tests) 24ms
+ ✓ src/lib/razorpay-merchant/webhook.test.ts (5 tests) 47ms
+ ✓ src/lib/razorpay-test-activation-db.test.ts (4 tests) 1897ms
+ ✓ src/lib/razorpay-test-customer-db.test.ts (3 tests) 1896ms
+ ✓ src/middleware.isolated-test.test.ts (4 tests) 15ms
+ ✓ src/lib/razorpay-test-orders-db.test.ts (4 tests) 1850ms
+ ✓ src/lib/razorpay-merchant/settings.test.ts (6 tests) 28ms
+ ✓ src/app/api/orders/[id]/pay/recover/route.test.ts (3 tests) 23ms
+ ✓ src/lib/razorpay-merchant/checkout.test.ts (4 tests) 11ms
+ ✓ src/app/api/razorpay-test/reconcile/route.test.ts (2 tests) 11ms
+ ✓ src/lib/razorpay-merchant/crypto.test.ts (4 tests) 7ms
+ ✓ src/app/s/[slug]/order/duplex-checkout.test.tsx (9 tests) 3569ms
+   ✓ customer duplex checkout > offers Razorpay test checkout without exposing real UPI details 347ms
+   ✓ customer duplex checkout > allows only an identical ambiguous checkout retry after the shop closes 343ms
+   ✓ customer duplex checkout > recovers an interrupted checkout after reload, without saving contact details or starting another payment 455ms
+   ✓ customer duplex checkout > offers opt-in saved details, restores them on a repeat visit and allows removal before ordering 1181ms
+   ✓ customer duplex checkout > flushes opt-in before checkout, and clearing it cannot alter a safe payment retry 308ms
+ ✓ src/app/shop/(billing)/subscription/page.test.tsx (14 tests) 1799ms
+ ✓ src/app/admin/(console)/subscriptions/page.test.tsx (7 tests) 1023ms
+ ✓ src/app/shop/(workspace)/settings/duplex-rates.test.tsx (5 tests) 793ms
+ ✓ src/components/RazorpayTestSettings.test.tsx (2 tests) 171ms
+
+ Test Files  25 passed (25)
+      Tests  186 passed (186)
+   Start at  17:01:29
+   Duration  40.43s (transform 1.34s, setup 0ms, collect 4.67s, tests 28.69s, environment 1.84s, prepare 1.53s)

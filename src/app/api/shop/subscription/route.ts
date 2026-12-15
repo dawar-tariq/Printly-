@@ -1,3 +1,4 @@
+import {merchantTestCheckoutEnabled,gatewayAvailable} from '@/lib/razorpay-merchant/checkout';
 import { readJsonBody } from '@/lib/request-body';
 import { z } from 'zod';
 import { getStaffContext, jsonError, jsonOk } from '@/lib/api';
@@ -39,6 +40,7 @@ export async function GET(req: Request) {
   return jsonOk({
     shop: { id: shop.data.id, name: shop.data.name, short_code: shop.data.short_code },
     is_owner: shop.data.owner_id === staff.user.id,
+    merchant_gateway: merchantTestCheckoutEnabled(), gateway_available: await gatewayAvailable(staff.admin,'platform'),
     subscription: staff.subscriptions.find((row) => row.shop_id === shopId) ?? null,
     plan: plan.data,
     purchases: purchases.data ?? [],
@@ -61,7 +63,7 @@ export async function POST(req: Request) {
   const result = body.action === 'quote'
     ? await staff.admin.rpc('quote_subscription_offer', { p_shop_id: shopId, p_actor: staff.user.id, p_term: body.term, p_code: body.code })
     : body.action === 'start'
-      ? await staff.admin.rpc('start_subscription_purchase_with_offer', { p_shop_id: shopId, p_actor: staff.user.id, p_term: body.term,
+      ? await staff.admin.rpc(merchantTestCheckoutEnabled()?'start_merchant_test_subscription_with_offer':'start_subscription_purchase_with_offer', { p_shop_id: shopId, p_actor: staff.user.id, p_term: body.term,
         p_code: body.code, p_request_key: body.request_key, p_expected_quote: body.expected_quote })
       : body.action === 'submit'
         ? await staff.admin.rpc('submit_subscription_purchase', { p_shop_id: shopId, p_purchase_id: body.purchase_id, p_actor: staff.user.id, p_utr: body.utr })

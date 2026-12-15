@@ -1,3 +1,4 @@
+import {merchantTestCheckoutEnabled,gatewayAvailable} from '@/lib/razorpay-merchant/checkout';
 import { readJsonBody } from '@/lib/request-body';
 import { z } from 'zod';
 import { jsonOk, jsonError } from '@/lib/api';
@@ -46,7 +47,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
   const subscribed = await shopHasSubscription(admin, order.shop_id);
   if (subscribed === null) return jsonError(503, 'db', 'Could not check shop availability. Please retry.');
   if (!subscribed || shop.status !== 'active') return jsonError(403, 'shop_unavailable', 'This shop is not accepting orders right now.');
-  if (method === 'upi' && !shop.upi_id) return jsonError(409, 'upi_missing', 'This shop has not set up UPI collection yet — choose Cash on collection');
+  if (method === 'upi' && !merchantTestCheckoutEnabled() && !shop.upi_id) return jsonError(409, 'upi_missing', 'This shop has not set up UPI collection yet — choose Cash on collection');
 
   const version = Number(order.draft_version);
   if (!Number.isSafeInteger(version) || version < 0) return jsonError(503, 'db', 'Could not verify the order. Please retry.');
@@ -70,9 +71,9 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     id: item.id, unit_price_paise: quote.lines[index].unitPricePaise, line_total_paise: quote.lines[index].lineTotalPaise,
   }));
   const testGateway = method === 'upi' && process.env.PRINTLY_ISOLATED_TEST === '1';
-  if (testGateway && !testRazorpayConfig(process.env)) return jsonError(503, 'gateway_unavailable', 'Test checkout is unavailable.');
+  if (testGateway && (merchantTestCheckoutEnabled() ? !await gatewayAvailable(admin,`shop:${order.shop_id}`) : !testRazorpayConfig(process.env))) return jsonError(503, 'gateway_unavailable', 'Test checkout is unavailable.');
   if (testGateway && quote.totalPaise <= 0) return jsonError(422, 'invalid_total', 'Test checkout requires a positive total.');
-  const { data: committed, error } = await admin.rpc(testGateway ? 'commit_test_razorpay_customer_checkout' : 'commit_draft_checkout', {
+  const { data: committed, error } = await admin.rpc(testGateway ? (merchantTestCheckoutEnabled() ? 'commit_merchant_test_customer_checkout' : 'commit_test_razorpay_customer_checkout') : 'commit_draft_checkout', {
     p_order_id: id, p_version: version, p_rates: card, p_gst_bps: gstBps,
     p_shop: {
       name: shop.name, upi_id: shop.upi_id, eta_minutes: shop.eta_minutes,

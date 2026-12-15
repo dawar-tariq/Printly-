@@ -1,3 +1,5 @@
+import {enforcePublicRateLimit} from '@/lib/rate-limit';
+import {merchantTestCheckoutEnabled,merchantConfig,assertLegacyUnbound} from '@/lib/razorpay-merchant/checkout';
 import { z } from 'zod';
 import { getStaffContext, jsonError, jsonOk } from '@/lib/api';
 import { readJsonBody } from '@/lib/request-body';
@@ -10,12 +12,17 @@ const input=z.discriminatedUnion('action',[
 ]);
 const noStore={headers:{'Cache-Control':'private, no-store'}};
 export async function POST(req:Request){
- const config=testRazorpayConfig(process.env);if(!config)return jsonError(404,'unavailable','Test checkout is unavailable.');
+ const merchant=merchantTestCheckoutEnabled();let config=testRazorpayConfig(process.env);if(!merchant&&!config)return jsonError(404,'unavailable','Test checkout is unavailable.');
  const staff=await getStaffContext({allowExpired:true});if(!staff || staff.isAdmin || !staff.shopIds.length || staff.subscriptionError)return jsonError(403,'forbidden','Shop owner sign-in required.');
  const parsed=input.safeParse(await readJsonBody(req));if(!parsed.success)return jsonError(422,'validation','Invalid test checkout request.');
- const shopId=staff.shopIds[0], body=parsed.data;
- const result=await staff.admin.rpc(body.action==='order'?'reserve_razorpay_test_order':'get_razorpay_test_order',{p_shop:shopId,p_purchase:body.purchase_id,p_actor:staff.user.id});
+ const shopId=new URL(req.url).searchParams.get('shop_id')??staff.shopIds[0], body=parsed.data;
+ if(!staff.shopIds.includes(shopId))return jsonError(403,'forbidden','Shop owner sign-in required.');
+ if(merchant){const limited=await enforcePublicRateLimit(req,body.action==='order'?'checkout':'tracking');if(limited)return limited;}
+ if(!merchant){try{await assertLegacyUnbound(staff.admin,'subscription',body.purchase_id)}catch{return jsonError(503,'gateway_unavailable','Merchant checkout is disabled. Do not pay again.')}}
+ const result=await staff.admin.rpc(body.action==='order'?(merchant?'reserve_merchant_test_subscription':'reserve_razorpay_test_order'):'get_razorpay_test_order',{p_shop:shopId,p_purchase:body.purchase_id,p_actor:staff.user.id});
  if(result.error || !result.data)return jsonError(409,'unavailable','Could not access this test request. Refresh its status.');
+ if(merchant){try{config=await merchantConfig(staff.admin,'subscription',body.purchase_id,shopId,staff.user.id)}catch{return jsonError(503,'gateway_unavailable','Payment account unavailable. Do not pay again.')}}
+ if(!config)return jsonError(503,'gateway_unavailable','Payment account unavailable.');
  const order=result.data as {created:boolean;state:string;amount_paise:number;order_id?:string};
  if(body.action==='order'){
   if(order.created){
