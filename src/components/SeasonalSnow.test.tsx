@@ -21,13 +21,20 @@ it('works when browser storage is unavailable',()=>{
 });
 
 it('responds to touch-down and pointer movement without capturing page input',()=>{
- vi.spyOn(window,'requestAnimationFrame').mockImplementation(callback=>{callback(0);return 1});
+ let nextFrame: FrameRequestCallback | undefined;
+ vi.spyOn(window,'requestAnimationFrame').mockImplementation(callback=>{nextFrame=callback;return 1});
  vi.spyOn(window,'cancelAnimationFrame').mockImplementation(()=>{});
  render(<SeasonalSnow/>);
  fireEvent(window,new MouseEvent('pointerdown',{clientX:window.innerWidth,clientY:window.innerHeight}));
+ nextFrame?.(0);
  const snow=screen.getByTestId('seasonal-snow');
  expect(snow.style.getPropertyValue('--wind-x')).toBe('95px');
  expect(snow.style.getPropertyValue('--wind-y')).toBe('25px');
+ fireEvent(window,new MouseEvent('pointermove',{clientX:0,clientY:0}));
+ nextFrame?.(0);
+ expect(snow.style.getPropertyValue('--wind-x')).toBe('-95px');
+ fireEvent.click(screen.getByRole('button',{name:/Snow off/}));
+ expect(window.cancelAnimationFrame).toHaveBeenCalled();
 });
 it('does not attach motion listeners when reduced motion is requested',()=>{
  vi.stubGlobal('matchMedia',vi.fn(()=>({matches:true})));

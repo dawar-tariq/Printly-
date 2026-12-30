@@ -109,3 +109,9 @@ unchanged. User requested public rollout, but publishing this known-defective
 - Queued exactly one update-eligible campaign `831ad64d-42de-4d73-88be-2788ad222df5` through the existing production queue. Status was scheduled at last check; queuing is not evidence of FCM acceptance or phone display. No retry or manual worker invocation.
 - Independently fetched `https://www.printly.duckdns.org/api/native/v1/app-release`: public endpoint returns available=true, versionCode13, versionName2.1.7, expected APK URL/digest and a Z-normalized timestamp. Landing page also responded publicly.
 - Physical-device upgrade remains not independently tested; users must confirm Android installation. Web deployment is live without requiring this branch to be merged; PR remains open.
+
+### Website snow visibility follow-up
+
+User reported that website snow was not noticeable. Web-only source `e6d58b7d6e2ec9675e9c206fec116ed4d1676455` increases flakes from 32 to 56 (mobile cap 18 → 36), sizes 3–6px → 5–11px, adds icy-blue edge/shadow contrast and crystal shapes, and strengthens wind response (including initial touch-down). Pointer events remain passive and the decorative layer remains non-intercepting. Saved opt-out, reduced-motion and print exclusions are preserved. No app release/feed, payment, database or auto-print changes.
+
+Eight snow/card tests and TypeScript checking passed; the wider snow/admin/update-route selection passed 28 tests. Production deployment `dpl_4zSQ4i4FHtnS9BWUbGAxDNsPJ3QU` reached READY/PROMOTED with the production custom-domain aliases assigned. Dependency audit run `52843756014` passed. Visual behavior on the user's actual device is not yet confirmed.
