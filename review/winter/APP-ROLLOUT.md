@@ -92,3 +92,10 @@ Five script safeguards and 12 admin tests passed. Android tests/signing must
 rerun; a new protected approval may be required. Public release/current feed
 unchanged. User requested public rollout, but publishing this known-defective
 2.1.6 APK would not deliver a working update.
+
+### 2.1.7 signing and compact-screen smoke follow-up
+
+- Protected signing run `52838274488` succeeded for `3eb26b39d26d6933127837bd17ca8d4bf9ad24f2`. Draft release ID `504516858` contains `Printly-for-Shops-2.1.7.apk` (13,249,633 bytes), SHA-256 `34b6e75118dbf10c31f0da237047bd5fc2bb13321016e2adbe03ec0674853ec9`.
+- Full run `52838274487` passed the onboarding-overlap regression but failed later at Subscription: the semantics node existed below the visible compact viewport and the test clicked it without scrolling. Test-only commit `610cc4a` scrolls before clicking. Production main-source tree remains identical (`75a12a93920b90001d9a20a4efa9cef4741da3cf`), so no replacement signed APK is requested.
+- Replacement full check: `52840229066`, pending at this record. Do not publish before success.
+- Production release-manager draft created through the connected database operator, with an audit entry: ID `a1b7e7a5-2c8b-4e4f-b429-4002d01c1f9b`, code 13, revision 0, unpublished and not current. This makes the candidate visible in the existing admin release list without changing the live feed. Current remains 2.1.5. No notification queued or sent.
