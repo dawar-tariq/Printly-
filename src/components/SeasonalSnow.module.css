@@ -1,10 +1,15 @@
 .snow { position: fixed; inset: 0; z-index: 45; pointer-events: none; overflow: hidden; contain: strict; }
-.particle { position: absolute; left: var(--left); top: -60px; transform: translate3d(calc(var(--wind-x, 0px) * var(--depth)), calc(var(--wind-y, 0px) * var(--depth)), 0); transition: transform 700ms ease-out; }
-.flake { display: block; width: var(--size); height: var(--size); border-radius: 50%; background: #fff; opacity: .65; box-shadow: 0 0 3px #47708770; animation: snowfall var(--duration) var(--delay) linear infinite; }
-@keyframes snowfall { from { transform: translate3d(0,-2vh,0); } to { transform: translate3d(var(--drift),103vh,0); } }
-.toggle { position: fixed; right: 16px; bottom: calc(86px + env(safe-area-inset-bottom, 0px)); z-index: 46; min-height: 44px; padding: 8px 14px; border-radius: 999px; border: 1px solid #dce4e9; background: #fffffff2; color: #334155; box-shadow: 0 3px 16px #0f172a12; font-size: 12px; font-weight: 700; cursor: pointer; }
+.particle { position: absolute; left: var(--left); top: -60px; transform: translate3d(calc(var(--wind-x, 0px) * var(--depth)), calc(var(--wind-y, 0px) * var(--depth)), 0); transition: transform 280ms ease-out; }
+/* An icy edge keeps white snow visible on Printly's cream/white pages too. */
+.flake { position: relative; display: block; width: var(--size); height: var(--size); border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fff 25%, #e5f4ff 65%, #a7c7dc); opacity: .88; box-shadow: 0 0 0 1px #729bb43d, 0 2px 5px #315d7860, 0 0 7px #ffffffa6; animation: snowfall var(--duration) var(--delay) linear infinite; }
+.particle:nth-child(3n) .flake { border-radius: 1px; background: transparent; box-shadow: none; filter: drop-shadow(0 1px 1px #315d78b3); }
+.particle:nth-child(3n) .flake::before, .particle:nth-child(3n) .flake::after { content: ''; position: absolute; left: 0; top: 0; width: 100%; height: 100%; background: linear-gradient(#fff,#e3f3ff); clip-path: polygon(43% 0,57% 0,57% 43%,100% 43%,100% 57%,57% 57%,57% 100%,43% 100%,43% 57%,0 57%,0 43%,43% 43%); }
+.particle:nth-child(3n) .flake::after { transform: rotate(45deg); }
+.particle:nth-child(5n) .flake { opacity: .6; }
+@keyframes snowfall { from { transform: translate3d(0,-2vh,0) rotate(0deg); } to { transform: translate3d(var(--drift),112vh,0) rotate(150deg); } }
+.toggle { position: fixed; right: 16px; bottom: calc(86px + env(safe-area-inset-bottom, 0px)); z-index: 46; min-height: 44px; padding: 8px 14px; border-radius: 999px; border: 1px solid #aac9dd; background: #f1f9fff5; color: #23465f; box-shadow: 0 3px 16px #0f172a1c; font-size: 12px; font-weight: 700; cursor: pointer; }
 .toggle:focus-visible { outline: 3px solid #ea580c; outline-offset: 3px; }
 .preview { color: #64748b; font-weight: 400; }
-@media (max-width: 640px) { .particle:nth-child(n+19) { display: none; } }
+@media (max-width: 640px) { .particle:nth-child(n+37) { display: none; } }
 @media (prefers-reduced-motion: reduce) { .snow { display: none; } }
 @media print { .snow, .toggle { display: none !important; } }
