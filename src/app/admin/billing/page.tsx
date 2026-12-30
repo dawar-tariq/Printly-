@@ -1,6 +1,3 @@
-import { dashboardUrl } from '@/lib/printly-pay/shared';
-import { pgEnabled } from '@/lib/printly-pay/server';
-import { PgLink } from '@/components/printly-pay/Access';
 import { notFound, redirect } from 'next/navigation';
 import { Logo } from '@/components/Logo';
 import { SignOutButton } from '@/components/SignOutButton';
@@ -9,21 +6,11 @@ import { billingEnabled, delegated } from '@/lib/inksett-billing';
 import Subscriptions from '../(console)/subscriptions/page';
 export const dynamic = 'force-dynamic';
 // Deliberately outside (console): a billing-only identity must never see the full admin navigation.
-export default async function BillingPage({
-  searchParams,
-}: {
-  searchParams: Promise<{ pg?: string | string[] }>;
-}) {
+export default async function BillingPage() {
   if (!billingEnabled()) notFound();
-  const showPg = pgEnabled() && (await searchParams).pg === '1';
   const session = await getSessionProfile();
-  if (!session)
-    redirect(
-      showPg
-        ? '/admin/login?next=' + encodeURIComponent(dashboardUrl('billing'))
-        : '/admin/login?next=/admin/billing',
-    );
-  if (session.profile?.role === 'admin') redirect(showPg ? dashboardUrl('admin') : '/admin/subscriptions');
+  if (!session) redirect('/admin/login?next=/admin/billing');
+  if (session.profile?.role === 'admin') redirect('/admin/subscriptions');
   if (!(await delegated(session))) notFound();
   return (
     <div className="min-h-screen bg-neutral-100">
@@ -35,7 +22,6 @@ export default async function BillingPage({
         </div>
       </header>
       <main className="mx-auto max-w-6xl p-4">
-        <PgLink portal="billing" />
         <Subscriptions />
       </main>
     </div>

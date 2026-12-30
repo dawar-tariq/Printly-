@@ -196,7 +196,7 @@ it.each(['&pa=other%40dummy', '&pn=Other', 'name'])(
     expect(QRCode.toDataURL).not.toHaveBeenCalled();
   },
 );
-it('separates the shared checkout label from the locked shop name, UPI ID, amount and QR', async () => {
+it('keeps the current checkout without calling retired dashboard branding', async () => {
   vi.stubEnv('NEXT_PUBLIC_PRINTLY_PAY_DASHBOARD', '1');
   vi.stubEnv('NEXT_PUBLIC_VERCEL_ENV', 'production');
   vi.stubGlobal(
@@ -219,14 +219,14 @@ it('separates the shared checkout label from the locked shop name, UPI ID, amoun
   );
   const { PrintlyPay } = await view();
   render(<PrintlyPay id={id} kind="order" upi={upi} recovered={false} track={() => {}} />);
-  await screen.findByText('River Pay');
+  await screen.findByText('Printly Pay');
   expect(screen.getByText('Example Shop')).toBeTruthy();
   expect(screen.getByText('test@dummy')).toBeTruthy();
   const url = new URL(screen.getByRole('link', { name: /Pay with a UPI app/ }).getAttribute('href')!);
   expect(url.searchParams.get('pn')).toBe('Example Shop');
   expect(url.searchParams.get('pa')).toBe('test@dummy');
   expect(url.searchParams.get('am')).toBe('12.05');
-  expect(fetch).toHaveBeenCalledWith(
+  expect(fetch).not.toHaveBeenCalledWith(
     '/api/printly-pay/brand',
     expect.objectContaining({ credentials: 'omit' }),
   );

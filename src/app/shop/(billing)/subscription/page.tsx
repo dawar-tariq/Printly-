@@ -1,5 +1,4 @@
 'use client';
-import { PgView } from '@/components/printly-pay/Access';
 import { LinkDesk } from '@/components/inksett/LinkDesk';
 import { PrintlyPay, inksettEnabled } from '@/components/inksett/PrintlyPay';
 
@@ -42,7 +41,7 @@ function PaymentQr({ purchase, shopCode }: { purchase: SubscriptionPurchase; sho
 }
 
 export default function ShopSubscriptionPage() {
-  return <PgView><SubscriptionWorkspace /></PgView>;
+  return <SubscriptionWorkspace />;
 }
 
 function SubscriptionWorkspace() {

@@ -1,5 +1,4 @@
 'use client';
-import { PgLink } from '@/components/printly-pay/Access';
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
@@ -30,7 +29,6 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
           <SignOutButton portal="admin" className="ml-auto" buttonClassName="text-indigo-200 hover:bg-indigo-900" />
         </div>
         <nav className="max-w-6xl mx-auto px-2 sm:px-3 flex items-center gap-1 overflow-x-auto pb-1.5">
-          <PgLink portal="admin" />
           {TABS.map(({ href, label, icon: Icon, exact }) => {
             const active = exact ? pathname === href : pathname.startsWith(href);
             return (

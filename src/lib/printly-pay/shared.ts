@@ -9,10 +9,8 @@ export type Portal = keyof typeof PG_HOME;
 export const dashboardUrl = (portal: Portal) => `${PG_HOME[portal]}?pg=1`;
 export const PRACTICE_URL = 'https://printly-pay.vercel.app/';
 export const DEFAULT_BRAND = 'Printly Pay';
-export const pgUiOn = () =>
-  process.env.NEXT_PUBLIC_PRINTLY_PAY_DASHBOARD === '1' &&
-  process.env.NEXT_PUBLIC_PRINTLY_ISOLATED_TEST !== '1' &&
-  process.env.NEXT_PUBLIC_VERCEL_ENV !== 'preview';
+// Retired dashboard: historical flags cannot reactivate its UI or branding.
+export const pgUiOn = () => false;
 
 export function wantsBillingDashboard(next: unknown) {
   return pgUiOn() && (next === dashboardUrl('admin') || next === dashboardUrl('billing'));

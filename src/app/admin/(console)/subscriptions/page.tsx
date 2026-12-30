@@ -1,6 +1,5 @@
 'use client';
 import {RazorpayTestSettings} from '@/components/RazorpayTestSettings';
-import { PgView } from '@/components/printly-pay/Access';
 import { BillingTeam } from '@/components/inksett/BillingTeam';
 import { LinkDesk } from '@/components/inksett/LinkDesk';
 
@@ -23,7 +22,7 @@ function Pager({ page, pages, setPage }: { page: number; pages: number; setPage:
 }
 
 export default function AdminSubscriptionsPage() {
-  return <PgView><SubscriptionWorkspace /></PgView>;
+  return <SubscriptionWorkspace />;
 }
 
 function SubscriptionWorkspace() {

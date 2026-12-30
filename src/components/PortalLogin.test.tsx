@@ -103,8 +103,8 @@ it('only sends an explicitly granted non-admin identity to the billing portal', 
 it.each([
   ['admin', 'admin', '/admin/subscriptions?pg=1', '/admin/subscriptions?pg=1'],
   ['shop', 'shop_staff', '/shop/subscription?pg=1', '/shop/subscription?pg=1'],
-  ['admin', 'customer', '/admin/subscriptions?pg=1', '/admin/billing?pg=1'],
-  ['admin', 'customer', '/admin/billing?pg=1', '/admin/billing?pg=1'],
+  ['admin', 'customer', '/admin/subscriptions?pg=1', '/admin/billing'],
+  ['admin', 'customer', '/admin/billing?pg=1', '/admin/billing'],
   ['shop', 'shop_staff', '/admin/subscriptions?pg=1', '/shop'],
   ['admin', 'admin', 'https://external.invalid/?pg=1', '/admin'],
 ] as const)('resolves the %s portal for %s with %s safely', async (portal, role, next, dest) => {

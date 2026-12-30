@@ -1,7 +1,6 @@
 'use client';
 
 import { Suspense, useState } from 'react';
-import { dashboardUrl, wantsBillingDashboard } from '@/lib/printly-pay/shared';
 import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import { createBrowserSupabase } from '@/lib/supabase-client';
@@ -57,7 +56,7 @@ function LoginForm({ portal }: { portal: Portal }) {
           try {
             const response = await fetch('/api/admin/billing', { cache: 'no-store' });
             if (response.ok && (await response.json()).billingOnly === true) {
-              router.replace(wantsBillingDashboard(params.get('next')) ? dashboardUrl('billing') : '/admin/billing');
+              router.replace('/admin/billing');
               router.refresh();
               return;
             }
