@@ -136,3 +136,11 @@ New native candidate 2.1.8/code14, with request/workflow/draft safeguards/admin 
 
 - Full run `52846053810` attempt 1 passed compact-screen demo navigation/no-snow-button assertions and QA update/push-tap emulator checks. The last API35 first-open test failed its independent offline prerequisite (`ConnectivityManager.activeNetwork` was 100, expected null), despite host radio/airplane preflight. This is not evidence of a notification UI failure and must not be reported as a pass. No offline guard was removed or relaxed.
 - Retried the failed job once with `gh run rerun 52846053810 --failed`, preserving exact source and the verified signed APK; attempt 2 job `163601008264` is running. Monitor process `android-2-1-8-fresh-emulator-ret-5dc703ae`. Public/current app remains 2.1.7, native2.1.8 remains an unpublished draft; no feed mutation or new update notification performed for2.1.8. No additional signing approval is currently needed.
+
+### 2.1.8 public at explicit operator request
+
+User explicitly requested “Make it public now” after the offline-emulator limitation was disclosed. Published the verified `native-v2.1.8` draft as stable/latest with release notes explicitly stating the outstanding notification-permission validation. No claim that the retry passed or that a physical signed upgrade was tested. Full run `52846053810` attempt2 was still in progress at publication; signing `52846053806` and attempt1 navigation/no-button emulator checks passed.
+
+Activated 2.1.8/code14 as an **optional** production update (minimum code1) through the connected database operator, with guarded current-release revision, advisory locks, rate limit, source cancellation and audit entries identifying the operator path without impersonating an admin. Release ID `7a1db30d-5f2a-4b18-99cc-c05f6c1def46`, revision2, published/current. Queued one update-eligible notice through the existing scheduler/queue; no manual worker call or automatic retry. Notification delivery/display is not confirmed.
+
+Public endpoint `https://www.printly.duckdns.org/api/native/v1/app-release` independently returned versionCode14/versionName2.1.8 and the expected public APK URL/SHA-256. Website's natural-snow deployment remains live. Android installation still requires user confirmation; payments and auto-print unchanged.
