@@ -5,23 +5,10 @@ import styles from './SnowyCard.module.css';
 
 /** Snow sits on the rim, never over credentials or controls. */
 export function SnowyCard({ children, className, enabled = false }: { children: ReactNode; className?: string; enabled?: boolean }) {
-  const [visible, setVisible] = useState(false);
   const [cleared, setCleared] = useState<Record<number, number>>({});
   const rim = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    if (!enabled) return;
-    const sync = () => {
-      let hidden = false;
-      try { hidden = localStorage.getItem('printly:snow-hidden') === '1'; } catch { /* Optional storage. */ }
-      setVisible(!hidden);
-    };
-    sync();
-    window.addEventListener('printly:snow-change', sync);
-    window.addEventListener('storage', sync);
-    return () => { window.removeEventListener('printly:snow-change', sync); window.removeEventListener('storage', sync); };
-  }, [enabled]);
-  useEffect(() => {
-    if (!visible) return;
+    if (!enabled || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
     const timer = window.setInterval(() => {
       const now = Date.now();
       setCleared(previous => {
@@ -30,7 +17,7 @@ export function SnowyCard({ children, className, enabled = false }: { children: 
       });
     }, 500);
     return () => window.clearInterval(timer);
-  }, [visible]);
+  }, [enabled]);
   function brush(clientX: number) {
     const bounds = rim.current?.getBoundingClientRect();
     if (!bounds?.width) return;
@@ -42,7 +29,7 @@ export function SnowyCard({ children, className, enabled = false }: { children: 
     });
   }
   return <div className={`${styles.wrapper} ${className ?? ''}`}>
-    {enabled && visible && <div ref={rim} className={styles.rim} aria-hidden="true" data-testid="snow-rim"
+    {enabled && <div ref={rim} className={styles.rim} aria-hidden="true" data-testid="snow-rim"
       onPointerMove={event => brush(event.clientX)} onPointerDown={event => brush(event.clientX)}>
       {Array.from({length: 24}, (_, i) => <span key={i} data-cleared={!!cleared[i]} className={styles.mound} style={{height: `${12 + (i * 7 % 13)}px`}} />)}
     </div>}

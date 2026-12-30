@@ -15,7 +15,8 @@ it('brushes snow away and lets it settle again without hiding controls',()=>{
  expect(screen.getByRole('button',{name:'Sign in'})).toBeTruthy();
  act(()=>vi.advanceTimersByTime(5000));expect(rim.querySelectorAll('[data-cleared="true"]')).toHaveLength(0);
 });
-it('hides accumulation with the global snow preference',()=>{
- render(<SnowyCard enabled>Content</SnowyCard>);expect(screen.getByTestId('snow-rim')).toBeTruthy();
- localStorage.setItem('printly:snow-hidden','1');act(()=>window.dispatchEvent(new Event('printly:snow-change')));expect(screen.queryByTestId('snow-rim')).toBeNull();
+it('keeps card snow automatic despite a preference left by the removed toggle',()=>{
+ localStorage.setItem('printly:snow-hidden','1');
+ render(<SnowyCard enabled>Content</SnowyCard>);
+ expect(screen.getByTestId('snow-rim')).toBeTruthy();
 });

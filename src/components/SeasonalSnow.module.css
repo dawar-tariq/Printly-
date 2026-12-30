@@ -7,9 +7,6 @@
 .particle:nth-child(3n) .flake::after { transform: rotate(45deg); }
 .particle:nth-child(5n) .flake { opacity: .6; }
 @keyframes snowfall { from { transform: translate3d(0,-2vh,0) rotate(0deg); } to { transform: translate3d(var(--drift),112vh,0) rotate(150deg); } }
-.toggle { position: fixed; right: 16px; bottom: calc(86px + env(safe-area-inset-bottom, 0px)); z-index: 46; min-height: 44px; padding: 8px 14px; border-radius: 999px; border: 1px solid #aac9dd; background: #f1f9fff5; color: #23465f; box-shadow: 0 3px 16px #0f172a1c; font-size: 12px; font-weight: 700; cursor: pointer; }
-.toggle:focus-visible { outline: 3px solid #ea580c; outline-offset: 3px; }
-.preview { color: #64748b; font-weight: 400; }
 @media (max-width: 640px) { .particle:nth-child(n+37) { display: none; } }
 @media (prefers-reduced-motion: reduce) { .snow { display: none; } }
-@media print { .snow, .toggle { display: none !important; } }
+@media print { .snow { display: none !important; } }

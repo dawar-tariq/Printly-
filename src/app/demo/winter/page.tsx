@@ -5,7 +5,7 @@ import { SeasonalSnow } from '@/components/SeasonalSnow';
 export const metadata = { title: 'Winter preview · Printly', robots: { index: false, follow: false } };
 export default function WinterPreview() {
   return <main className="min-h-screen bg-[#fcfaf7] text-slate-900">
-    <SeasonalSnow preview />
+    <SeasonalSnow />
     <header className="mx-auto flex max-w-6xl items-center justify-between px-6 py-7">
       <Link href="/" className="text-2xl font-black tracking-tight">printly<span className="text-orange-600">.</span></Link>
       <span className="rounded-full border border-orange-200 bg-orange-50 px-4 py-2 text-xs font-bold text-orange-800">WINTER PREVIEW</span>
@@ -20,7 +20,7 @@ export default function WinterPreview() {
       </div>
     </section>
     <section id="winter-details" className="mx-auto grid max-w-5xl gap-5 px-6 py-12 sm:grid-cols-3">
-      {[['01', 'Gentle by design', 'Layers of snow follow your movement with a soft, natural drift. Buttons and scrolling still work.'], ['02', 'Your choice', 'Turn snow off anytime. Your preference stays on this device.'], ['03', 'Business as usual', 'No checkout changes. No festive effects on printed documents.']].map(([n,title,copy])=><article key={n} className="rounded-2xl border border-stone-200 bg-white p-6"><span className="text-xs font-bold text-orange-700">{n} / WINTER AT PRINTLY</span><h2 className="mt-4 text-lg font-extrabold">{title}</h2><p className="mt-2 text-sm leading-6 text-slate-500">{copy}</p></article>)}
+      {[['01', 'Gentle by design', 'Layers of snow follow your movement with a soft, natural drift. Buttons and scrolling still work.'], ['02', 'Comfort first', 'Snow respects your device’s reduced-motion setting.'], ['03', 'Business as usual', 'No checkout changes. No festive effects on printed documents.']].map(([n,title,copy])=><article key={n} className="rounded-2xl border border-stone-200 bg-white p-6"><span className="text-xs font-bold text-orange-700">{n} / WINTER AT PRINTLY</span><h2 className="mt-4 text-lg font-extrabold">{title}</h2><p className="mt-2 text-sm leading-6 text-slate-500">{copy}</p></article>)}
     </section>
     <section className="mx-auto max-w-md px-6 pb-16 pt-6">
       <p className="mb-8 text-center text-sm text-slate-600">Brush the snow off the card’s top edge. It settles back after a few seconds.</p>
