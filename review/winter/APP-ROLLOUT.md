@@ -115,3 +115,9 @@ unchanged. User requested public rollout, but publishing this known-defective
 User reported that website snow was not noticeable. Web-only source `e6d58b7d6e2ec9675e9c206fec116ed4d1676455` increases flakes from 32 to 56 (mobile cap 18 → 36), sizes 3–6px → 5–11px, adds icy-blue edge/shadow contrast and crystal shapes, and strengthens wind response (including initial touch-down). Pointer events remain passive and the decorative layer remains non-intercepting. Saved opt-out, reduced-motion and print exclusions are preserved. No app release/feed, payment, database or auto-print changes.
 
 Eight snow/card tests and TypeScript checking passed; the wider snow/admin/update-route selection passed 28 tests. Production deployment `dpl_4zSQ4i4FHtnS9BWUbGAxDNsPJ3QU` reached READY/PROMOTED with the production custom-domain aliases assigned. Dependency audit run `52843756014` passed. Visual behavior on the user's actual device is not yet confirmed.
+
+### Website toggle removal
+
+At the user's request, web source `2846f5f6eec7993dd3d7995d6d580792e348d91d` removes the floating Snow on/off button and its styles, storage preference and change listeners. Website snowfall and login-card accumulation are now automatic when the deployment feature flag is enabled; an old browser opt-out cannot strand the effect off without a control to restore it. Device reduced-motion settings and print exclusions remain respected. Updated preview wording and regression tests. Android's existing switch and published APK are unchanged.
+
+Seven snowfall/card tests and TypeScript checking passed; the expanded login + snow selection passed 22 tests. Production deployment `dpl_BErgZqVwbySrxcN1AbtGGuaKtFUU` reached READY/PROMOTED with production custom-domain aliases assigned.
