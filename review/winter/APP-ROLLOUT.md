@@ -40,3 +40,19 @@ review device. Publish only the verified APK; then save its real public URL and
 hash in admin, mark published, set current and optionally notify eligible users.
 Android always asks users to confirm installation. Deploy admin UI separately
 with review of other branch changes; this document does not claim deployed UI.
+
+## Approval follow-up
+
+The operator approved the first protected run. Native compilation, signing,
+package/certificate verification and encrypted artifact upload succeeded. The
+recorded APK digest for that first build was
+4a6c8ef48ab3cd957b73cfa6636e49e55ed4ce63a5ba8ffe540939fed79fced3.
+This is evidence only, not a published-release digest for future rebuilt bytes.
+
+Draft creation failed because create-native-draft-review.sh still pinned 2.1.5 /
+code 11. QA checks likewise still pinned the previous version. Commit ffaf30d
+updates these explicit expectations and the synthetic draft tests to 2.1.6 /
+code 12 and requests protected review r2. Five local safeguard tests passed.
+The initial run cannot be called a successful rollout. Fresh signing approval
+may be required for the corrected commit; no protection was bypassed. Public
+2.1.5 and the admin current-release feed remain unchanged.
