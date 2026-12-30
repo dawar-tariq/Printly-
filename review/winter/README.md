@@ -25,9 +25,7 @@ snow-only release to the actual website, enable the flag, then redeploy. No date
 assumption: operator explicitly enables/disables the effect. No automatic expiry
 or admin seasonal control has been implemented.
 
-Native app: apps/printly-owner-native-android uses Compose. This web effect cannot
-alter installed native screens. No native code, version, APK or admin release
-policy was changed. A native implementation and signed APK are required first.
-The admin release flow can advertise a real hosted signed release, not inject
-new UI into an installed app. Future remote toggles require native support to be
-included in an installed release first; never claim they exist in the current APK.
+Native app: native winter support is now prepared as candidate 2.1.6/code 12.
+See [APP-ROLLOUT.md](APP-ROLLOUT.md) for actual build/signing/rollout status.
+It is not yet installed on devices or advertised as a public release. No remote
+seasonal toggle was added; the app has a local remembered snow switch.
