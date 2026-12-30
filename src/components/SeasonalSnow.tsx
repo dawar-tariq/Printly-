@@ -16,8 +16,8 @@ export function SeasonalSnow() {
       layer.current?.style.setProperty('--wind-y', `${y}px`);
     };
     const move = (event: PointerEvent) => {
-      x = ((event.clientX / Math.max(1, window.innerWidth)) - .5) * 190;
-      y = ((event.clientY / Math.max(1, window.innerHeight)) - .5) * 50;
+      x = ((event.clientX / Math.max(1, window.innerWidth)) - .5) * 70;
+      y = ((event.clientY / Math.max(1, window.innerHeight)) - .5) * 12;
       if (!frame) frame = requestAnimationFrame(update);
     };
     const reset = () => { x = 0; y = 0; if (!frame) frame = requestAnimationFrame(update); };
@@ -34,10 +34,18 @@ export function SeasonalSnow() {
     };
   }, []);
   return <div ref={layer} aria-hidden="true" className={styles.snow} data-testid="seasonal-snow">
-      {Array.from({ length: 56 }, (_, i) => <span key={i} className={styles.particle} style={{
-        '--depth': `${.45 + (i % 5) * .2}`, '--left': `${(i * 37 + 11) % 100}%`, '--size': `${5 + i % 7}px`,
-        '--duration': `${9 + i % 8}s`, '--delay': `${-(i + 1) * .73}s`,
-        '--drift': `${(i % 2 ? 1 : -1) * (18 + i % 30)}px`,
-      } as CSSProperties}><span className={styles.flake} /></span>)}
+      {Array.from({ length: 56 }, (_, i) => {
+        // Independent, deterministic variation: no synchronised rows or sticker shapes.
+        const depth = .25 + ((i * 17) % 29) / 38;
+        const duration = 24 - depth * 13 + (i * 7 % 5);
+        return <span key={i} className={styles.particle} style={{
+          '--depth': `${depth}`, '--left': `${(i * 37 + 11) % 100}%`,
+          '--size': `${2 + depth * 5}px`, '--opacity': `${.32 + depth * .5}`,
+          '--blur': `${depth > .85 ? .65 : .1}px`,
+          '--duration': `${duration}s`, '--delay': `${-duration * ((i * 13 + 3) % 57) / 57}s`,
+          '--drift': `${18 + depth * 45}px`, '--sway': `${8 + (i * 7 % 19)}px`,
+          '--sway-duration': `${3 + (i * 11 % 17) / 4}s`, '--sway-delay': `${-i * .61}s`,
+        } as CSSProperties}><span className={styles.fall}><span className={styles.flake} /></span></span>;
+      })}
     </div>;
 }

@@ -31,7 +31,7 @@ export function SnowyCard({ children, className, enabled = false }: { children: 
   return <div className={`${styles.wrapper} ${className ?? ''}`}>
     {enabled && <div ref={rim} className={styles.rim} aria-hidden="true" data-testid="snow-rim"
       onPointerMove={event => brush(event.clientX)} onPointerDown={event => brush(event.clientX)}>
-      {Array.from({length: 24}, (_, i) => <span key={i} data-cleared={!!cleared[i]} className={styles.mound} style={{height: `${12 + (i * 7 % 13)}px`}} />)}
+      {Array.from({length: 24}, (_, i) => <span key={i} data-cleared={!!cleared[i]} className={styles.mound} style={{height: `${9 + Math.sin(i * .73) * 2 + Math.sin(i * 1.31) * 1.5}px`}} />)}
     </div>}
     {children}
   </div>;

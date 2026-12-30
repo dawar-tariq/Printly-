@@ -37,11 +37,10 @@ class DemoFlowTest {
 
     @Test fun nativeShopNavigationAndExplicitPaymentReview() {
         waitFor("Skip")
-        // Snow's switch must occupy a separate row, never cover onboarding.
-        val skip = compose.onNodeWithText("Skip").fetchSemanticsNode().boundsInRoot
-        val snow = compose.onAllNodesWithText("Snow off").fetchSemanticsNodes().firstOrNull()
-            ?: compose.onAllNodesWithText("Snow on").fetchSemanticsNodes().first()
-        org.junit.Assert.assertTrue("Snow control overlaps Skip", snow.boundsInRoot.bottom <= skip.top)
+        // Decoration must have no switch and must not intercept onboarding.
+        org.junit.Assert.assertTrue(compose.onAllNodesWithText("Snow off").fetchSemanticsNodes().isEmpty())
+        org.junit.Assert.assertTrue(compose.onAllNodesWithText("Snow on").fetchSemanticsNodes().isEmpty())
+        compose.onNodeWithText("Skip").assertIsDisplayed()
         compose.onNodeWithText("Skip").performClick()
         waitFor("Open sample shop")
         compose.onNodeWithText("Open sample shop").performClick()

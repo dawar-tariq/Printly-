@@ -121,3 +121,11 @@ Eight snow/card tests and TypeScript checking passed; the wider snow/admin/updat
 At the user's request, web source `2846f5f6eec7993dd3d7995d6d580792e348d91d` removes the floating Snow on/off button and its styles, storage preference and change listeners. Website snowfall and login-card accumulation are now automatic when the deployment feature flag is enabled; an old browser opt-out cannot strand the effect off without a control to restore it. Device reduced-motion settings and print exclusions remain respected. Updated preview wording and regression tests. Android's existing switch and published APK are unchanged.
 
 Seven snowfall/card tests and TypeScript checking passed; the expanded login + snow selection passed 22 tests. Production deployment `dpl_BErgZqVwbySrxcN1AbtGGuaKtFUU` reached READY/PROMOTED with production custom-domain aliases assigned.
+
+### Natural-snow refinement and native button removal (2.1.8 candidate)
+
+User requested a more realistic effect on both platforms and removal of the app snow button. Native source now has automatic snowfall with no switch/header row or saved-toggle dependency, soft gradient flakes at 48 stable seeded positions, varied depth/size/opacity/speed, sinusoidal flutter and gently smoothed touch wind. Rechecks Android disabled animations on resume; frame updates remain lifecycle-paused. Credential-card drifts are lower and overlapping instead of bead-like. Added pure motion unit tests and changed compact-screen onboarding regression to assert no Snow on/off control and tappable Skip.
+
+Web source removes outlined balls/star silhouettes in favour of soft irregular flakes, independent fall/flutter cycles, varied depth/speed/opacity and subdued wind; keeps light-background contrast, no button, reduced-motion/print exclusions and non-intercepting pointer behavior. Softened the login-card rim too.
+
+New native candidate 2.1.8/code14, with request/workflow/draft safeguards/admin preparation pins aligned; existing public release/feed remains 2.1.7. Local checks: five draft/version safeguards, version guard, 20 focused web/admin tests, TypeScript and diff check passed. New Kotlin tests/Android build require CI (no local Android SDK). Do not claim native publication, signed upgrade or device aesthetic verification before those steps occur. Auto-print and payment configuration are unchanged.
