@@ -249,8 +249,8 @@ it('prepares winter release metadata without publishing or inventing APK checksu
   render(<NotificationManagement />);
   fireEvent.click(await screen.findByRole('button', {name: 'App updates'}));
   fireEvent.click(await screen.findByRole('button', {name: 'Prepare winter release'}));
-  expect((screen.getByLabelText('Version name') as HTMLInputElement).value).toBe('2.1.6');
-  expect((screen.getByLabelText('Version code') as HTMLInputElement).value).toBe('12');
+  expect((screen.getByLabelText('Version name') as HTMLInputElement).value).toBe('2.1.7');
+  expect((screen.getByLabelText('Version code') as HTMLInputElement).value).toBe('13');
   expect((screen.getByLabelText('APK SHA-256') as HTMLInputElement).value).toBe('');
   expect(calls.some(call => call.body)).toBe(false);
   expect(screen.getByText(/This is a source candidate, not a rollout status/)).toBeTruthy();

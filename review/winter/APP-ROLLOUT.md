@@ -75,3 +75,20 @@ release remains 2.1.5. Do not activate a draft/untagged asset URL in admin.
 Production website, current app-release metadata and notification campaigns
 were not changed. Required next gate: actual signed upgrade/device test, then
 publish verified bytes and activate the validated public URL via admin.
+
+## Public rollout request: blocked by confirmed small-screen defect
+
+Before publication, full CI 52834638093 was checked: unit/build/package work
+passed, but offline DemoFlowTest failed. The snow switch overlapped onboarding
+Skip (visible in the emulator semantics tree); tapping Skip toggled snow instead
+of reaching login. Do not publish the existing 2.1.6 APK.
+
+The 2.1.6 draft was retained, unpublished, with a withdrawn/not-for-installation
+warning. A corrected 2.1.7/code 13 candidate reserves real layout space for the
+snow switch instead of overlaying navigation. An instrumented regression asserts
+that the snow switch lies entirely above Skip before exercising onboarding.
+Version pins, admin preparation and synthetic script tests updated together.
+Five script safeguards and 12 admin tests passed. Android tests/signing must
+rerun; a new protected approval may be required. Public release/current feed
+unchanged. User requested public rollout, but publishing this known-defective
+2.1.6 APK would not deliver a working update.

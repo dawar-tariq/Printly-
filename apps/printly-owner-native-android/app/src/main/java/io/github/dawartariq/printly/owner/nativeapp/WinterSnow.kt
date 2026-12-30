@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.*
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
@@ -58,7 +57,19 @@ internal val LocalWinterSnow = staticCompositionLocalOf { false }
             }
         }
     }) {
-        CompositionLocalProvider(LocalWinterSnow provides active) { content() }
+        // Reserve real layout space for the switch. A floating button here
+        // overlaps onboarding Skip on compact phones and steals its taps.
+        Column(Modifier.fillMaxSize()) {
+            Row(Modifier.fillMaxWidth().statusBarsPadding(), horizontalArrangement = Arrangement.End) {
+                TextButton(onClick = {
+                    enabled = !enabled
+                    prefs.edit().putBoolean("snow_enabled", enabled).apply()
+                }) { Text(if (enabled) "Snow off" else "Snow on") }
+            }
+            Box(Modifier.weight(1f).fillMaxWidth()) {
+                CompositionLocalProvider(LocalWinterSnow provides active) { content() }
+            }
+        }
         if (active) Canvas(Modifier.matchParentSize()) {
             repeat(24) { index ->
                 val speed = 20f + index % 7 * 5f
@@ -67,12 +78,7 @@ internal val LocalWinterSnow = staticCompositionLocalOf { false }
                 drawCircle(Color.White.copy(alpha = .65f), (1.5f + index % 3).dp.toPx(), Offset(x, y))
             }
         }
-        TextButton(onClick = {
-            enabled = !enabled
-            prefs.edit().putBoolean("snow_enabled", enabled).apply()
-        }, modifier = Modifier.align(Alignment.TopEnd).statusBarsPadding()) {
-            Text(if (enabled) "Snow off" else "Snow on")
-        }
+
     }
 }
 
