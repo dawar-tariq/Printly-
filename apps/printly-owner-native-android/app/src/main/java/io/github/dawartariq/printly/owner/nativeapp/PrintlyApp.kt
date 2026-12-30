@@ -40,6 +40,10 @@ private enum class Phase { STARTING, INTRO, LOGIN, WORKSPACE }
 enum class Screen { HOME, ORDERS, INVENTORY, REPORTS, MORE, DETAIL, PROFILE, RATES, SUBSCRIPTION, RECOVERY, QR, NOTIFICATIONS, NOTICE }
 
 @Composable internal fun PrintlyApp(api: OwnerApi, pushTap: PushTap? = null, onPushConsumed: () -> Unit = {}) {
+    WinterSnow { PrintlyAppContent(api, pushTap, onPushConsumed) }
+}
+
+@Composable private fun PrintlyAppContent(api: OwnerApi, pushTap: PushTap?, onPushConsumed: () -> Unit) {
     val context = LocalContext.current
     val preferences = remember { context.getSharedPreferences("native_preferences", 0) }
     val scope = rememberCoroutineScope()
@@ -208,7 +212,7 @@ enum class Screen { HOME, ORDERS, INVENTORY, REPORTS, MORE, DETAIL, PROFILE, RAT
         Heading(if (api.isDemo) "Explore the native app" else "Welcome back.",
             if (api.isDemo) "This build uses sample data only and cannot change your real shop." else "Sign in to manage your shop from your phone.")
         Spacer(Modifier.height(22.dp))
-        SurfaceCard(Modifier.fillMaxWidth()) {
+        WinterLoginCard { SurfaceCard(Modifier.fillMaxWidth()) {
             if (api.isDemo) {
                 InfoBanner("DEMO MODE · No real account, orders, inventory or payments are used.")
             } else {
@@ -233,7 +237,7 @@ enum class Screen { HOME, ORDERS, INVENTORY, REPORTS, MORE, DETAIL, PROFILE, RAT
                     finally { busy = false }
                 }
             }, Modifier.fillMaxWidth(), enabled = !busy && (api.isDemo || (email.isNotBlank() && password.isNotBlank())))
-        }
+        } }
         Spacer(Modifier.height(18.dp))
         Text("Your session is stored securely on this device. Sign out on shared phones.", color = Muted, style = MaterialTheme.typography.bodySmall, lineHeight = 19.sp)
     }
