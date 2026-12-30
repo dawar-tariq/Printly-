@@ -1,0 +1,9 @@
+# Customer Razorpay checkout — isolated QA only
+
+The customer print-order gateway is confined to the dedicated native test project and `rzp_test_` credentials. It is not a real-money collection or shop settlement integration. The existing production UPI and cash paths are unchanged.
+
+QA migration 0050 atomically reserves a gateway intent with the quote-checked draft checkout; one claimant can create the remote order. Uncertain creation is not retried. The server checks a checkout signature and the Razorpay payment record, or independently finds a captured matching payment using Razorpay's authenticated API, before the service-only atomic finalizer queues an order. The test order retains the legacy UPI method for schema compatibility, but its payment provider is `razorpay_test`, and a database trigger blocks manual UPI confirmation or cancellation before capture.
+
+The legacy database checkout still requires a shop UPI value even for this test gateway. The synthetic dashboard-review test shop is configured with a deliberately invalid synthetic address, never exposed as a payment link. Other test shops need test-only configuration before using this path. Do not use real payment details on the test site.
+
+Limitations: no server-scheduled reconciliation or webhook yet. A lost callback can be recovered only while the same browser's order capability remains valid and the customer returns to the checkout; closing the page does not itself finish the order. Uncertain order-creation outcomes require support and must not be retried blindly. Capture, checkout CSP, provider account settings, browser experience, and late outcomes need a full Razorpay test payment verification. Live rollout needs an explicit settlement model, per-shop routing, reconciliation, refund/chargeback handling, security and independent review; test keys do not establish any of these.

@@ -1,0 +1,1092 @@
+@font-face {
+  font-family: InkHead;
+  src: url('/inksett/head.woff2') format('woff2');
+  font-weight: 200 800;
+  font-display: swap;
+}
+@font-face {
+  font-family: InkText;
+  src: url('/inksett/text.woff2') format('woff2');
+  font-weight: 100 1000;
+  font-display: swap;
+}
+.ik-style {
+  --ik-ink: #1c1a19;
+  --ik-note: #706d6b;
+  --ik-faint: #ebe8e5;
+  --ik-orange: #ed500f;
+  --ik-dark: #bc3a06;
+  --ik-sand: #fff2e7;
+  --ik-head: InkHead, Arial, system-ui, sans-serif;
+  font:
+    400 15px/1.48 InkText,
+    Arial,
+    system-ui,
+    sans-serif;
+  color: var(--ik-ink);
+  font-synthesis: none;
+  -webkit-font-smoothing: antialiased;
+}
+.ik-style *,
+.ik-style *:before,
+.ik-style *:after {
+  box-sizing: border-box;
+}
+.ik-style :where(button, input, textarea, select) {
+  font: inherit;
+  color: inherit;
+}
+.ik-style :where(button, a) {
+  -webkit-tap-highlight-color: transparent;
+  cursor: pointer;
+  text-decoration: none;
+  color: inherit;
+  transition:
+    color 0.18s,
+    background 0.18s,
+    box-shadow 0.18s,
+    transform 0.18s;
+}
+.ik-style :where(button) {
+  appearance: none;
+  border: none;
+  background: none;
+  padding: 0;
+}
+.ik-style :where(button, a):active:not(:disabled) {
+  transform: scale(0.985);
+}
+.ik-style button:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+.ik-style :focus-visible {
+  outline: 3px solid #f99262;
+  outline-offset: 4px;
+}
+.ik-style svg {
+  flex-shrink: 0;
+  vertical-align: middle;
+}
+.ik-style :where(h1, h2, h3, p) {
+  margin: 0;
+}
+.ik-style b {
+  font-weight: 650;
+}
+.ik-style h2,
+.ik-style h3 {
+  font-family: var(--ik-head);
+  font-weight: 800;
+  line-height: 1.25;
+  letter-spacing: -0.047em;
+}
+.ik-style h2 {
+  font-size: 24px;
+}
+.ik-style h3 {
+  font-size: 17px;
+  letter-spacing: -0.03em;
+}
+.ik-style .ik-flex {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.ik-style .ik-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font: 800 26px/1 var(--ik-head);
+  letter-spacing: -1.5px;
+  color: #161514;
+}
+.ik-frame {
+  container: inksett / inline-size;
+  width: 100%;
+  max-width: 904px;
+  margin-inline: auto;
+  text-align: left;
+  isolation: isolate;
+}
+.ik-card {
+  width: 100%;
+  overflow: hidden;
+  display: grid;
+  grid-template-columns: 45% 55%;
+  border-radius: 26px;
+  box-shadow:
+    0 20px 66px -25px #51351b29,
+    0 7px 16px -10px #54300b13,
+    0 1px 4px #28170405;
+  border: 1px solid #e8e2dc;
+  background: #fff;
+}
+.ik-left {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  min-width: 0;
+  padding: 45px 42px 286px;
+  background: linear-gradient(172deg, #fff3e9 5%, #fee9d8 57%);
+  border-right: 1px solid #f5e5d8;
+}
+.ik-left:before {
+  content: '';
+  z-index: -3;
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse 88% 80% at 60% 100%, #fcb78215, transparent 95%);
+}
+.ik-art {
+  position: absolute;
+  display: block;
+  z-index: -1;
+  pointer-events: none;
+  width: 97%;
+  height: auto;
+  left: 1.5%;
+  bottom: 1%;
+  user-select: none;
+  mask-image:
+    linear-gradient(transparent, #000 13%, #000 89%, transparent 99%),
+    linear-gradient(90deg, transparent, #000 10%, #000 90%, transparent);
+  mask-composite: intersect;
+}
+.ik-merchant {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  min-width: 0;
+}
+.ik-merchant > div:last-child {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.ik-merchant strong {
+  font: 800 19px/1.26 var(--ik-head);
+  letter-spacing: -0.63px;
+  overflow-wrap: anywhere;
+}
+.ik-merchant span {
+  font-size: 13.5px;
+  color: #705e53;
+  font-weight: 480;
+  overflow-wrap: anywhere;
+}
+.ik-merchant b {
+  padding: 0 2px;
+}
+.ik-store {
+  flex-shrink: 0;
+  width: 50px;
+  height: 50px;
+  display: grid;
+  place-items: center;
+  border-radius: 15px;
+  background: #fffcf8;
+  color: #ed591a;
+  box-shadow:
+    0 1px 2px #8b4d261a,
+    0 4px 10px #81401808;
+  border: 1px solid #fffbf7;
+}
+.ik-amt {
+  margin-top: 44px;
+  max-width: 100%;
+}
+.ik-amt > div {
+  color: #735e50;
+  font-weight: 520;
+  font-size: 15px;
+  letter-spacing: -0.18px;
+}
+.ik-amt strong {
+  display: block;
+  font: 800 clamp(39px, 6.65cqw, 60px) / 1.21 var(--ik-head);
+  letter-spacing: -0.07em;
+  overflow-wrap: anywhere;
+  margin-top: 3px;
+}
+.ik-amt em {
+  font-style: normal;
+  font-weight: 700;
+  font-size: 0.72em;
+  letter-spacing: -0.07em;
+  color: #594537;
+}
+.ik-style .ik-detail {
+  display: inline-flex;
+  align-items: center;
+  font-weight: 630;
+  justify-content: center;
+  gap: 6px;
+  color: #604b3e;
+  margin-top: 12px;
+  font-size: 14px;
+  letter-spacing: -0.25px;
+  min-height: 30px;
+}
+.ik-detail:hover {
+  color: var(--ik-dark);
+}
+.ik-detail svg {
+  stroke-width: 2.5;
+}
+.ik-right {
+  padding: 42px 54px 34px;
+  min-height: 552px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-width: 0;
+  background: white;
+}
+.ik-payment-head h2 {
+  font-size: 26px;
+  line-height: 1.2;
+}
+.ik-timer {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font:
+    700 14px/1 InkText,
+    system-ui;
+  font-variant-numeric: tabular-nums;
+  padding: 8px 11px;
+  color: #bf480d;
+  letter-spacing: 0.01em;
+  background: #fff2e8;
+  border-radius: 9px;
+}
+.ik-tip {
+  color: var(--ik-note);
+  font-size: 14.5px;
+  font-weight: 430;
+  margin: 6px 0 0;
+  letter-spacing: -0.14px;
+}
+.ik-codebox {
+  --r: 16px;
+  position: relative;
+  width: min(223px, 100%);
+  background: #fff;
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+  margin: 24px auto 0;
+  border: 1px solid #ecebea;
+  border-radius: var(--r);
+  box-shadow: 0 2px 7px #4a230309;
+}
+.ik-codebox i {
+  position: absolute;
+  inset: -1px auto auto -1px;
+  width: 26px;
+  height: 26px;
+  border: 3px solid #ff6627;
+  border-right: none;
+  border-bottom: none;
+  border-top-left-radius: var(--r);
+}
+.ik-codebox i:nth-child(2) {
+  left: auto;
+  right: -1px;
+  transform: rotate(90deg);
+}
+.ik-codebox i:nth-child(3) {
+  top: auto;
+  bottom: -1px;
+  left: auto;
+  right: -1px;
+  transform: rotate(180deg);
+}
+.ik-codebox i:nth-child(4) {
+  top: auto;
+  bottom: -1px;
+  transform: rotate(270deg);
+}
+.ik-codebox img {
+  width: 100%;
+  height: auto;
+  display: block;
+  image-rendering: pixelated;
+  border-radius: var(--r);
+}
+.ik-codebox p {
+  font-size: 13px;
+  color: var(--ik-note);
+  padding: 24px;
+  text-align: center;
+}
+.ik-apps {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  margin: 18px 0 0;
+  gap: 22px;
+  height: 27px;
+  user-select: none;
+}
+.ik-google,
+.ik-phonepe,
+.ik-generic {
+  display: inline-flex;
+  gap: 2px;
+  align-items: center;
+  color: #4a5055;
+  font-size: 17px;
+  letter-spacing: -0.7px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.ik-phonepe {
+  gap: 4px;
+  color: #5f259f;
+  font-weight: 820;
+  font-size: 15px;
+  letter-spacing: -0.5px;
+}
+.ik-phonepe img {
+  height: 20px;
+  width: 20px;
+  max-width: none;
+}
+.ik-google svg {
+  height: 18px;
+  width: 18px;
+}
+.ik-paytm {
+  width: 53px;
+  display: inline-block;
+  height: 24px;
+  background: linear-gradient(to right, #06266e 49%, #00baf2 49%);
+  mask: url('/inksett/upi/paytm.svg') center center/53px 53px no-repeat;
+}
+.ik-generic {
+  font-size: 15px;
+  color: #424242;
+  font-style: italic;
+  font-weight: 800;
+}
+.ik-or {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  font-size: 13px;
+  font-weight: 480;
+  color: #8c8884;
+  margin: 17px 0;
+}
+.ik-or:before,
+.ik-or:after {
+  content: '';
+  height: 1px;
+  flex: 1;
+  background: var(--ik-faint);
+}
+.ik-style .ik-btn {
+  border-radius: 13px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  width: 100%;
+  min-height: 50px;
+  line-height: 1.25;
+  text-align: center;
+  font-weight: 680;
+  font-size: 15px;
+  letter-spacing: -0.2px;
+  padding: 12px 17px;
+  text-decoration: none;
+  cursor: pointer;
+}
+.ik-style .ik-main {
+  background: #fa5819;
+  color: white;
+  box-shadow:
+    inset 0 0 0 1px #d94c121f,
+    0 3px 7px #e54d091a;
+  position: relative;
+}
+.ik-style .ik-main:hover:not(:disabled) {
+  background: #e8490b;
+  box-shadow: 0 6px 15px #ff5d1733;
+}
+.ik-style .ik-main:disabled {
+  cursor: not-allowed;
+}
+.ik-style .ik-pay {
+  min-height: 54px;
+  font-size: 16px;
+  box-shadow:
+    inset 0 0 0 1px #d94c121f,
+    0 4px 8px #e54d0916;
+  gap: 10px;
+}
+.ik-style .ik-pay svg:last-child {
+  position: absolute;
+  right: 18px;
+  top: 50%;
+  transform: translateY(-50%);
+}
+.ik-style .ik-secondary {
+  background: #fff;
+  border: 1px solid var(--ik-faint);
+  color: var(--ik-ink);
+}
+.ik-style .ik-secondary:hover {
+  background: #f9f8f7;
+}
+.ik-style .ik-link {
+  display: inline-flex;
+  gap: 4px;
+  align-items: center;
+  justify-content: center;
+  color: #d4450d;
+  font-weight: 670;
+  letter-spacing: -0.2px;
+  text-decoration: none;
+  font-size: 14px;
+  min-height: 28px;
+}
+.ik-style .ik-link:hover {
+  color: #9c2f02;
+  text-decoration: underline;
+}
+.ik-link svg {
+  stroke-width: 2.3;
+}
+.ik-already {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-top: 17px;
+  font-size: 14px;
+  color: var(--ik-note);
+}
+.ik-already .ik-link {
+  gap: 1px;
+}
+.ik-foot {
+  margin: 23px auto 0;
+  color: #78736f;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 22px;
+  flex-wrap: wrap;
+  line-height: 22px;
+}
+.ik-foot > span,
+.ik-foot .ik-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: -0.1px;
+}
+.ik-foot .ik-link {
+  color: #685950;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.ik-style .ik-icon,
+.ik-style .ik-copy {
+  background: #f6f5f2;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 35px;
+  height: 35px;
+  gap: 5px;
+  color: #55514d;
+  font-size: 12px;
+  flex-shrink: 0;
+}
+.ik-style .ik-copy {
+  min-width: 26px;
+  height: 26px;
+  background: none;
+  border-radius: 7px;
+  padding: 2px;
+}
+.ik-style .ik-icon:hover,
+.ik-style .ik-copy:hover {
+  background: var(--ik-faint);
+}
+.ik-modal {
+  width: min(435px, calc(100vw - 32px));
+  max-width: none;
+  max-height: 90vh;
+  max-height: 90dvh;
+  margin: auto;
+  border-radius: 22px;
+  border: none;
+  box-shadow: 0 18px 98px #36230d30;
+  padding: 0;
+  background: white;
+  overscroll-behavior: contain;
+}
+.ik-modal::backdrop {
+  background: #20160f63;
+  backdrop-filter: blur(4px);
+}
+.ik-modal[open] {
+  animation: ik-show 0.2s ease-out;
+}
+.ik-pop {
+  padding: 25px;
+}
+.ik-pop > div:first-child {
+  margin-bottom: 18px;
+}
+.ik-pop h2 {
+  font-size: 22px;
+}
+.ik-pop h3 {
+  font-size: 16px;
+  margin: 22px 0 6px;
+}
+.ik-pop p {
+  font-size: 14px;
+  color: var(--ik-note);
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.ik-pop .ik-btn {
+  margin-top: 20px;
+}
+.ik-pop > .ik-link {
+  display: flex;
+  margin: 14px auto 0;
+}
+.ik-pop .ik-input {
+  min-height: 46px;
+}
+.ik-data {
+  margin-bottom: 17px;
+}
+.ik-data > div {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 46px;
+  padding: 9px 0;
+  border-bottom: 1px solid var(--ik-faint);
+  font-size: 14px;
+}
+.ik-data span {
+  color: var(--ik-note);
+  white-space: nowrap;
+}
+.ik-data b {
+  margin-left: auto;
+  overflow-wrap: anywhere;
+  text-align: right;
+}
+.ik-style .ik-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  padding: 14px;
+  background: var(--ik-sand);
+  border-radius: 12px;
+  color: #7d421c;
+  font-size: 13px;
+  line-height: 1.45;
+  text-align: left;
+  margin: 12px 0;
+}
+.ik-note svg {
+  margin-top: 1px;
+}
+.ik-applist {
+  margin: 18px 0 0;
+}
+.ik-applist button {
+  width: 100%;
+  border-bottom: 1px solid var(--ik-faint);
+  display: grid;
+  grid-template-columns: 99px 1fr auto;
+  align-items: center;
+  text-align: left;
+  min-height: 56px;
+  font-size: 15px;
+  font-weight: 600;
+  gap: 10px;
+  border-radius: 6px;
+  padding: 0 8px;
+}
+.ik-applist button:last-child {
+  border: none;
+}
+.ik-applist button:hover {
+  background: #fff7f0;
+}
+.ik-sim {
+  text-align: center;
+  margin: 25px auto 10px;
+  color: var(--ik-note);
+}
+.ik-sim strong {
+  font: 800 37px/1.5 var(--ik-head);
+  letter-spacing: -1.6px;
+  color: var(--ik-ink);
+}
+.ik-style .ik-field {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  margin: 20px 0 0;
+  align-self: stretch;
+  color: #46413e;
+  font-size: 13.5px;
+  font-weight: 600;
+  text-align: left;
+}
+.ik-style .ik-input {
+  border: 1px solid #e2ddd9;
+  border-radius: 11px;
+  display: block;
+  font-size: 16px;
+  font-weight: 460;
+  line-height: 1.4;
+  padding: 12px 14px;
+  background: #fff;
+  color: var(--ik-ink);
+  width: 100%;
+}
+.ik-input::placeholder {
+  color: #928b86;
+  font-size: 14px;
+}
+.ik-style .ik-inline-check {
+  font-size: 14px;
+  display: flex;
+  gap: 10px;
+  text-align: left;
+  margin-top: 18px;
+  align-items: flex-start;
+  cursor: pointer;
+}
+.ik-inline-check input {
+  accent-color: var(--ik-orange);
+  width: 17px;
+  height: 17px;
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+.ik-outcome {
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin: 8px 0;
+  animation: ik-show 0.28s ease-out;
+}
+.ik-outcome h2 {
+  font-size: 25px;
+  line-height: 1.23;
+}
+.ik-outcome > p {
+  color: var(--ik-note);
+  font-size: 14.8px;
+  max-width: 330px;
+  margin: 11px auto 4px;
+  line-height: 1.57;
+  overflow-wrap: anywhere;
+}
+.ik-outcome .ik-btn {
+  margin-top: 23px;
+}
+.ik-outcome .ik-link {
+  margin-top: 15px;
+  gap: 7px;
+}
+.ik-burst {
+  width: 78px;
+  height: 78px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: #fff0e7;
+  color: var(--ik-orange);
+  box-shadow: 0 0 0 10px #fff9f5;
+  margin: 0 auto 34px;
+}
+.ik-burst svg {
+  width: 35px;
+  height: auto;
+}
+.ik-done .ik-burst {
+  background: #dcf7e9;
+  box-shadow: 0 0 0 10px #f3fcf7;
+  color: #158958;
+}
+.ik-done .ik-burst svg {
+  width: 42px;
+}
+.ik-timeline {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  text-align: left;
+  align-self: stretch;
+  font-size: 14px;
+  font-weight: 570;
+  margin: 21px 0 0;
+  padding: 19px;
+  background: #faf9f8;
+  border-radius: 14px;
+}
+.ik-timeline span {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.ik-timeline span svg {
+  color: var(--ik-orange);
+}
+.ik-timeline span:first-child svg {
+  color: #138557;
+}
+.ik-spin {
+  animation: ik-rot 1.6s linear infinite;
+}
+.ik-style .ik-error,
+.ik-style .ik-info {
+  font-size: 13px;
+  font-weight: 520;
+  color: #a9340c;
+  background: #fff3eb;
+  border-radius: 10px;
+  padding: 10px;
+  text-align: center;
+  line-height: 1.5;
+  margin-top: 12px;
+}
+.ik-style .ik-info {
+  color: var(--ik-note);
+  background: #fbfbfb;
+}
+.ik-pair-code {
+  display: flex;
+  gap: 9px;
+  align-items: center;
+  padding: 14px;
+  background: #f7f6f4;
+  border-radius: 12px;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+  margin: 14px 0 9px;
+}
+.ik-pair-code code {
+  user-select: all;
+  white-space: normal;
+  min-width: 0;
+}
+@keyframes ik-show {
+  from {
+    opacity: 0.25;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes ik-rot {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@container inksett (max-width:839px) {
+  .ik-left {
+    padding-inline: 30px;
+  }
+  .ik-right {
+    padding-inline: 38px;
+  }
+  .ik-art {
+    bottom: 4%;
+  }
+  .ik-merchant strong {
+    font-size: 17px;
+  }
+}
+@container inksett (max-width:699px) {
+  .ik-card {
+    display: flex;
+    flex-direction: column;
+    max-width: 474px;
+    margin: auto;
+    border-radius: 22px;
+  }
+  .ik-left {
+    padding: 24px 25px 20px;
+    border-right: none;
+    border-bottom: 1px solid #f6e4d6;
+  }
+  .ik-merchant {
+    gap: 10px;
+  }
+  .ik-merchant strong {
+    font-size: 17px;
+    letter-spacing: -0.45px;
+  }
+  .ik-merchant span {
+    font-size: 12px;
+  }
+  .ik-merchant > div:last-child {
+    gap: 1px;
+  }
+  .ik-store {
+    border-radius: 12px;
+    height: 41px;
+    width: 41px;
+  }
+  .ik-store svg {
+    width: 21px;
+  }
+  .ik-amt {
+    margin-top: 20px;
+    max-width: 74%;
+  }
+  .ik-amt > div {
+    font-size: 13px;
+  }
+  .ik-amt strong {
+    font-size: clamp(32px, 10cqw, 41px);
+    margin-top: 1px;
+  }
+  .ik-amt em {
+    font-size: 0.76em;
+  }
+  .ik-style .ik-detail {
+    font-size: 12.5px;
+    margin-top: 4px;
+    min-height: 25px;
+  }
+  .ik-art {
+    width: 52%;
+    bottom: 0;
+    left: 48%;
+  }
+  .ik-right {
+    min-height: 0;
+    padding: 24px;
+  }
+  .ik-payment-head h2 {
+    font-size: 21px;
+  }
+  .ik-timer {
+    font-size: 13px;
+    padding: 7px 9px;
+    gap: 5px;
+  }
+  .ik-timer svg {
+    width: 14px;
+  }
+  .ik-tip {
+    font-size: 13px;
+    margin: 3px 0 0;
+  }
+  .ik-codebox {
+    margin-top: 15px;
+    width: min(195px, 60cqw);
+  }
+  .ik-apps {
+    margin-top: 12px;
+    gap: 17px;
+  }
+  .ik-google {
+    font-size: 16px;
+  }
+  .ik-paytm {
+    width: 48px;
+    mask-size: 48px 48px;
+  }
+  .ik-phonepe img {
+    width: 18px;
+    height: 18px;
+  }
+  .ik-phonepe {
+    font-size: 14px;
+  }
+  .ik-or {
+    margin: 9px 0 12px;
+  }
+  .ik-style .ik-pay {
+    min-height: 51px;
+    font-size: 15px;
+  }
+  .ik-already {
+    margin-top: 12px;
+    font-size: 13px;
+  }
+  .ik-already .ik-link {
+    font-size: 13px;
+  }
+  .ik-foot {
+    margin-top: 14px;
+    gap: 6px 17px;
+  }
+  .ik-foot > span {
+    font-size: 12px;
+  }
+  .ik-outcome {
+    margin: 20px 0 6px;
+  }
+  .ik-outcome h2 {
+    font-size: 22px;
+  }
+  .ik-outcome > p {
+    font-size: 14px;
+  }
+  .ik-burst {
+    width: 62px;
+    height: 62px;
+    margin-bottom: 24px;
+  }
+  .ik-burst svg {
+    width: 30px;
+  }
+  .ik-timeline {
+    font-size: 13.5px;
+  }
+}
+@container inksett (max-width:340px) {
+  .ik-left {
+    padding: 18px;
+  }
+  .ik-art {
+    width: 49%;
+    left: 51%;
+    bottom: 5%;
+  }
+  .ik-right {
+    padding: 18px;
+  }
+  .ik-style .ik-pay svg:last-child {
+    display: none;
+  }
+  .ik-tip {
+    font-size: 12px;
+  }
+  .ik-style .ik-pay {
+    font-size: 14px;
+    padding-inline: 6px;
+  }
+  .ik-amt strong {
+    font-size: 30px;
+  }
+  .ik-merchant strong {
+    font-size: 16px;
+  }
+  .ik-apps {
+    gap: 12px;
+  }
+  .ik-already {
+    gap: 2px;
+  }
+}
+@media (max-width: 560px) {
+  .ik-modal {
+    margin: auto auto 0;
+    border-radius: 24px 24px 0 0;
+    width: 100%;
+    max-height: 92dvh;
+  }
+  .ik-pop {
+    padding: 23px 22px max(26px, env(safe-area-inset-bottom));
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ik-style * {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+@media (max-height: 780px) and (min-width: 811px) {
+  .ink-header {
+    min-height: 0;
+  }
+  .ik-card .ik-right {
+    padding-top: 31px;
+    padding-bottom: 27px;
+  }
+  .ik-card .ik-codebox {
+    width: 210px;
+    margin-top: 19px;
+  }
+  .ik-card .ik-already {
+    margin-top: 14px;
+  }
+  .ik-card .ik-amt {
+    margin-top: 34px;
+  }
+  .ik-card .ik-left {
+    padding-top: 38px;
+    padding-bottom: 274px;
+  }
+  .ik-card .ik-art {
+    width: 92%;
+    left: 4%;
+    bottom: 0;
+  }
+  .ik-frame > .ik-foot {
+    margin-top: 17px;
+  }
+}
+
+.ik-upi {
+  font-size: 13px;
+  font-weight: 520;
+  color: #684334;
+  overflow-wrap: anywhere;
+  max-width: 100%;
+  margin: 12px 0 0;
+}
+.ik-style .ik-foot .ik-brand {
+  font-size: 15px;
+  letter-spacing: -0.65px;
+  gap: 4px;
+}
+.ik-foot .ik-brand { min-width: 0; max-width: 100%; }
+.ik-foot .ik-brand img {
+  flex: none;
+  width: 18px;
+  height: 18px;
+}
+.ik-wide-amount strong {
+  font-size: clamp(26px, 4.4cqw, 39px);
+}
+@container inksett (max-width:720px) {
+  .ik-upi {
+    max-width: 66%;
+    font-size: 12px;
+    margin-top: 8px;
+  }
+  .ik-upi + .ik-amt {
+    margin-top: 11px;
+  }
+  .ik-wide-amount strong {
+    font-size: clamp(21px, 6.2cqw, 38px);
+  }
+}

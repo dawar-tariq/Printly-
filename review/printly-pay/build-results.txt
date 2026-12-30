@@ -1,0 +1,175 @@
+Attention: Next.js now collects completely anonymous telemetry regarding usage.
+This information is used to shape Next.js' roadmap and prioritize features.
+You can learn more, including how to opt-out if you'd not like to participate in this anonymous program, by visiting the following URL:
+https://nextjs.org/telemetry
+
+   ▲ Next.js 15.5.29
+
+   Creating an optimized production build ...
+<w> [webpack.cache.PackFileCacheStrategy] Serializing big strings (116kiB) impacts deserialization performance (consider using Buffer instead and decode when needed)
+<w> [webpack.cache.PackFileCacheStrategy] Serializing big strings (272kiB) impacts deserialization performance (consider using Buffer instead and decode when needed)
+ ✓ Compiled successfully in 50s
+   Linting and checking validity of types ...
+   Collecting page data ...
+   Generating static pages (0/74) ...
+   Generating static pages (18/74) 
+   Generating static pages (36/74) 
+   Generating static pages (55/74) 
+ ✓ Generating static pages (74/74)
+   Finalizing page optimization ...
+   Collecting build traces ...
+
+Route (app)                                           Size  First Load JS
+┌ ○ /                                                189 B         114 kB
+├ ○ /_not-found                                      352 B         104 kB
+├ ƒ /.well-known/assetlinks.json                     352 B         104 kB
+├ ○ /about                                           878 B         115 kB
+├ ○ /accessibility                                   878 B         115 kB
+├ ƒ /admin                                         3.17 kB         215 kB
+├ ƒ /admin/affiliates                              5.14 kB         108 kB
+├ ƒ /admin/billing                                 1.39 kB         247 kB
+├ ƒ /admin/disputes                                2.77 kB         113 kB
+├ ƒ /admin/login                                     141 B         186 kB
+├ ƒ /admin/notifications                           16.1 kB         144 kB
+├ ƒ /admin/settings                                4.61 kB         177 kB
+├ ƒ /admin/shops                                   5.25 kB         119 kB
+├ ƒ /admin/shops/[id]                              7.67 kB         122 kB
+├ ƒ /admin/subscriptions                             740 B         170 kB
+├ ƒ /admin/support                                 3.77 kB         107 kB
+├ ƒ /affiliate                                       682 B         115 kB
+├ ƒ /affiliate/auth/callback                         352 B         104 kB
+├ ƒ /affiliate/dashboard                           7.93 kB         115 kB
+├ ƒ /affiliate/join                                2.48 kB         179 kB
+├ ƒ /api/admin/affiliates/payouts                    352 B         104 kB
+├ ƒ /api/admin/analytics                             352 B         104 kB
+├ ƒ /api/admin/billing                               352 B         104 kB
+├ ƒ /api/admin/disputes                              352 B         104 kB
+├ ƒ /api/admin/login-attempt                         352 B         104 kB
+├ ƒ /api/admin/notifications                         352 B         104 kB
+├ ƒ /api/admin/pg                                    352 B         104 kB
+├ ƒ /api/admin/programme-earnings                    352 B         104 kB
+├ ƒ /api/admin/programme-earnings/detail             352 B         104 kB
+├ ƒ /api/admin/settings                              352 B         104 kB
+├ ƒ /api/admin/shops                                 352 B         104 kB
+├ ƒ /api/admin/shops/[id]                            352 B         104 kB
+├ ƒ /api/admin/shops/[id]/kyc                        352 B         104 kB
+├ ƒ /api/admin/shops/[id]/name-proof                 352 B         104 kB
+├ ƒ /api/admin/subscriptions                         352 B         104 kB
+├ ƒ /api/admin/subscriptions/offers                  352 B         104 kB
+├ ƒ /api/admin/subscriptions/permanent               352 B         104 kB
+├ ƒ /api/admin/subscriptions/pilot                   352 B         104 kB
+├ ƒ /api/admin/subscriptions/review                  352 B         104 kB
+├ ƒ /api/admin/support                               352 B         104 kB
+├ ƒ /api/admin/support/[id]                          352 B         104 kB
+├ ƒ /api/affiliate/payment-details                   352 B         104 kB
+├ ƒ /api/affiliate/register                          352 B         104 kB
+├ ƒ /api/affiliate/summary                           352 B         104 kB
+├ ƒ /api/auth/login-attempt                          352 B         104 kB
+├ ƒ /api/cron/native-order-push                      352 B         104 kB
+├ ƒ /api/demo/photo-background                       352 B         104 kB
+├ ƒ /api/disputes                                    352 B         104 kB
+├ ƒ /api/inksett/device                              352 B         104 kB
+├ ƒ /api/inksett/gmail                               352 B         104 kB
+├ ƒ /api/inksett/gmail/callback                      352 B         104 kB
+├ ƒ /api/inksett/link                                352 B         104 kB
+├ ƒ /api/native/v1/app-release                       352 B         104 kB
+├ ƒ /api/native/v1/config                            352 B         104 kB
+├ ƒ /api/native/v1/experience                        352 B         104 kB
+├ ƒ /api/native/v1/shop/[...parts]                   352 B         104 kB
+├ ƒ /api/native/v1/test-environment                  352 B         104 kB
+├ ƒ /api/orders                                      352 B         104 kB
+├ ƒ /api/orders/[id]/acceptance-image                352 B         104 kB
+├ ƒ /api/orders/[id]/files                           352 B         104 kB
+├ ƒ /api/orders/[id]/files/[fileId]                  352 B         104 kB
+├ ƒ /api/orders/[id]/files/[fileId]/edit             352 B         104 kB
+├ ƒ /api/orders/[id]/files/[fileId]/finalize         352 B         104 kB
+├ ƒ /api/orders/[id]/import-dropbox                  352 B         104 kB
+├ ƒ /api/orders/[id]/items                           352 B         104 kB
+├ ƒ /api/orders/[id]/pay                             352 B         104 kB
+├ ƒ /api/orders/[id]/pay/recover                     352 B         104 kB
+├ ƒ /api/orders/[id]/payment-submitted               352 B         104 kB
+├ ƒ /api/orders/[id]/photo-background                352 B         104 kB
+├ ƒ /api/orders/[id]/quote                           352 B         104 kB
+├ ƒ /api/orders/[id]/razorpay-test                   352 B         104 kB
+├ ƒ /api/orders/[id]/review                          352 B         104 kB
+├ ƒ /api/orders/[id]/track                           352 B         104 kB
+├ ƒ /api/print-agent                                 352 B         104 kB
+├ ƒ /api/printly-pay/brand                           352 B         104 kB
+├ ƒ /api/shop/app-release                            352 B         104 kB
+├ ƒ /api/shop/availability                           352 B         104 kB
+├ ƒ /api/shop/board                                  352 B         104 kB
+├ ƒ /api/shop/inventory                              352 B         104 kB
+├ ƒ /api/shop/inventory/[id]                         352 B         104 kB
+├ ƒ /api/shop/me                                     352 B         104 kB
+├ ƒ /api/shop/name-check                             352 B         104 kB
+├ ƒ /api/shop/name-proof                             352 B         104 kB
+├ ƒ /api/shop/orders                                 352 B         104 kB
+├ ƒ /api/shop/orders/[id]                            352 B         104 kB
+├ ƒ /api/shop/orders/[id]/confirm-payment            352 B         104 kB
+├ ƒ /api/shop/orders/[id]/files/[fileId]/download    352 B         104 kB
+├ ƒ /api/shop/orders/[id]/files/[fileId]/preview     352 B         104 kB
+├ ƒ /api/shop/orders/[id]/status                     352 B         104 kB
+├ ƒ /api/shop/pg                                     352 B         104 kB
+├ ƒ /api/shop/print-device                           352 B         104 kB
+├ ƒ /api/shop/qr                                     352 B         104 kB
+├ ƒ /api/shop/rate-card                              352 B         104 kB
+├ ƒ /api/shop/recovery                               352 B         104 kB
+├ ƒ /api/shop/referral-code                          352 B         104 kB
+├ ƒ /api/shop/referral-progress                      352 B         104 kB
+├ ƒ /api/shop/reports                                352 B         104 kB
+├ ƒ /api/shop/settings                               352 B         104 kB
+├ ƒ /api/shop/signup                                 352 B         104 kB
+├ ƒ /api/shop/standee                                352 B         104 kB
+├ ƒ /api/shop/subscription                           352 B         104 kB
+├ ƒ /api/shop/subscription/razorpay-test             352 B         104 kB
+├ ƒ /api/shop/subscription/status                    352 B         104 kB
+├ ƒ /api/shops/[slug]/public                         352 B         104 kB
+├ ƒ /api/support                                     352 B         104 kB
+├ ƒ /api/support/conversation                        352 B         104 kB
+├ ○ /contact                                         878 B         115 kB
+├ ○ /cookies                                         878 B         115 kB
+├ ○ /copyright                                       878 B         115 kB
+├ ○ /demo/approval                                 1.87 kB         105 kB
+├ ○ /demo/crop                                     3.22 kB         286 kB
+├ ○ /demo/photo-printing                           4.89 kB         118 kB
+├ ○ /faq                                             878 B         115 kB
+├ ○ /login                                           142 B         186 kB
+├ ○ /my-orders                                     1.75 kB         108 kB
+├ ○ /owner-app                                     7.23 kB         114 kB
+├ ƒ /pricing                                         878 B         115 kB
+├ ○ /privacy                                         878 B         115 kB
+├ ƒ /refer                                          2.6 kB         117 kB
+├ ○ /refunds                                         878 B         115 kB
+├ ○ /robots.txt                                      352 B         104 kB
+├ ƒ /s/[slug]                                        169 B         107 kB
+├ ƒ /s/[slug]/order                                36.8 kB         442 kB
+├ ○ /security                                        878 B         115 kB
+├ ƒ /shop                                          8.38 kB         192 kB
+├ ƒ /shop/app                                      3.09 kB         106 kB
+├ ƒ /shop/home                                     5.31 kB         112 kB
+├ ƒ /shop/inventory                                4.16 kB         115 kB
+├ ƒ /shop/more                                       248 B         107 kB
+├ ƒ /shop/orders/[id]                                142 B         312 kB
+├ ƒ /shop/recovery                                 3.36 kB         110 kB
+├ ƒ /shop/recovery/[id]                              142 B         312 kB
+├ ƒ /shop/referrals                                3.05 kB         110 kB
+├ ƒ /shop/reports                                  3.01 kB         219 kB
+├ ƒ /shop/settings                                 11.2 kB         218 kB
+├ ○ /shop/signup                                   13.9 kB         128 kB
+├ ƒ /shop/standee                                  5.16 kB         119 kB
+├ ƒ /shop/subscription                             14.8 kB         170 kB
+├ ○ /sitemap.xml                                     352 B         104 kB
+├ ○ /support                                       4.26 kB         126 kB
+├ ○ /terms                                           878 B         115 kB
+└ ƒ /track/[id]                                    9.45 kB         208 kB
++ First Load JS shared by all                       103 kB
+  ├ chunks/1255-47926abb2a678c0a.js                46.3 kB
+  ├ chunks/4bd1b696-100b9d70ed4e49c1.js            54.2 kB
+  └ other shared chunks (total)                    2.71 kB
+
+
+ƒ Middleware                                        103 kB
+
+○  (Static)   prerendered as static content
+ƒ  (Dynamic)  server-rendered on demand
+

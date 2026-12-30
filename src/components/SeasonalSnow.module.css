@@ -1,0 +1,11 @@
+.snow { position: fixed; inset: 0; z-index: 45; pointer-events: none; overflow: hidden; contain: strict; }
+.particle { position: absolute; left: var(--left); top: -24px; transform: translate3d(calc(var(--wind-x, 0px) * var(--depth)), calc(var(--wind-y, 0px) * var(--depth)), 0); transition: transform 1800ms cubic-bezier(.2,.6,.3,1); }
+.fall { display: block; animation: snowfall var(--duration) var(--delay) linear infinite; }
+/* Soft irregular specks at different depths, not outlined balls or star icons.
+   A faint blue-grey shadow maintains contrast on the light page background. */
+.flake { display: block; width: var(--size); height: var(--size); border-radius: 48% 55% 45% 52%; background: radial-gradient(ellipse at 40% 35%, #fff 15%, #f4fbff 48%, #d1e3ec99 76%, transparent 100%); opacity: var(--opacity); box-shadow: 0 1px 2px #496d8538; filter: blur(var(--blur)); animation: flutter var(--sway-duration) var(--sway-delay) ease-in-out infinite alternate; }
+@keyframes snowfall { from { transform: translate3d(0,-2vh,0); } to { transform: translate3d(var(--drift),110vh,0); } }
+@keyframes flutter { from { transform: translate3d(calc(var(--sway) * -1),0,0) rotate(-18deg); } to { transform: translate3d(var(--sway),0,0) rotate(24deg); } }
+@media (max-width: 640px) { .particle:nth-child(n+37) { display: none; } }
+@media (prefers-reduced-motion: reduce) { .snow { display: none; } .fall, .flake { animation: none; } }
+@media print { .snow { display: none !important; } }

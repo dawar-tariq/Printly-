@@ -1,0 +1,8 @@
+Google Pay, PhonePe and Paytm are trademarks of their respective owners.
+Marks identify compatible payment apps, not endorsement or partnership.
+SVG paths sourced from Simple Icons (CC0-1.0), develop branch:
+https://github.com/simple-icons/simple-icons
+icons/googlepay.svg blob 5c393d6ab005ba7a550037451e728d50d3a9ccbb
+icons/phonepe.svg blob c981c6593abd89181f84230d3bd5c3a32f0a6394
+icons/paytm.svg blob 624b430f95ed46630621a956be7627782175b5ce
+Brand-colour monochrome renderings, not re-created logos.

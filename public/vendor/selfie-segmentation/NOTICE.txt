@@ -1,0 +1,4 @@
+MediaPipe Selfie Segmentation, Google LLC, Apache License 2.0.
+Vendored from @mediapipe/selfie_segmentation 0.1.1675465747 (npm).
+https://github.com/google-ai-edge/mediapipe
+Used locally in the customer's browser for portrait segmentation. No photo is sent to Google.

@@ -1,0 +1,152 @@
+TAP version 13
+# Subtest: Razorpay test client
+    # Subtest: fails closed outside the isolated test environment or for a live key
+    ok 1 - fails closed outside the isolated test environment or for a live key
+      ---
+      duration_ms: 0.885786
+      type: 'test'
+      ...
+    # Subtest: creates a test order from server amount and rejects inconsistent responses
+    ok 2 - creates a test order from server amount and rejects inconsistent responses
+      ---
+      duration_ms: 20.854949
+      type: 'test'
+      ...
+    # Subtest: does not query for bad signatures and only accepts a captured matching payment
+    ok 3 - does not query for bad signatures and only accepts a captured matching payment
+      ---
+      duration_ms: 1.595025
+      type: 'test'
+      ...
+    # Subtest: recovers only an exact captured payment from the authenticated order response
+    ok 4 - recovers only an exact captured payment from the authenticated order response
+      ---
+      duration_ms: 1.371407
+      type: 'test'
+      ...
+    1..4
+ok 1 - Razorpay test client
+  ---
+  duration_ms: 25.755552
+  type: 'suite'
+  ...
+# Subtest: test checkout verification
+    # Subtest: binds the trusted order and payment to the signature
+    ok 1 - binds the trusted order and payment to the signature
+      ---
+      duration_ms: 0.869721
+      type: 'test'
+      ...
+    # Subtest: requires a captured INR payment for the exact server-expected order, payment, and amount
+    ok 2 - requires a captured INR payment for the exact server-expected order, payment, and amount
+      ---
+      duration_ms: 0.259437
+      type: 'test'
+      ...
+    1..2
+ok 2 - test checkout verification
+  ---
+  duration_ms: 2.164489
+  type: 'suite'
+  ...
+1..2
+# tests 6
+# suites 2
+# pass 6
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 145.762951
+[33mThe CJS build of Vite's Node API is deprecated. See https://vite.dev/guide/troubleshooting.html#vite-cjs-node-api-deprecated for more details.[39m
+
+ RUN  v2.1.9 /home/user/Printly-
+
+ ✓ src/lib/subscriptions-db.test.ts (32 tests) 3828ms
+ ✓ src/lib/printly-pay/server.test.ts (38 tests) 106ms
+ ✓ src/app/api/inksett/device/route.test.ts (8 tests) 171ms
+stderr | src/app/api/shop/signup/route.test.ts > shop signup > does not expose authentication-provider error details
+Could not create a shop account: unexpected_failure
+
+stderr | src/app/api/shop/signup/route.test.ts > shop signup > does not delete the account or submitted photo when a lost response cannot be resolved
+Shop application outcome is unconfirmed; operator review may be needed: 92c27c06-929a-495b-851c-b3a3cceb9d13
+
+stderr | src/app/api/shop/signup/route.test.ts > isolated programme attribution > does not delete an account if the wrapper outcome is unconfirmed
+Shop application outcome is unconfirmed; operator review may be needed: a88ba6c4-4920-463f-b1e3-d70f102670f7
+
+ ✓ src/app/api/shop/signup/route.test.ts (21 tests) 53ms
+ ✓ src/app/api/orders/[id]/pay/route.test.ts (13 tests) 46ms
+ ✓ src/middleware.test.ts (15 tests) 56ms
+ ✓ src/lib/owner-rewards-db.test.ts (8 tests) 11012ms
+   ✓ owner referral reward database prototype > qualifies only approved shops whose owner signed in, irrespective of event order 2516ms
+   ✓ owner referral reward database prototype > grants milestones once, retroactively books 10%, and retains zero-cost first approval 1487ms
+   ✓ owner referral reward database prototype > reaches 10, 15 and 20 separately and books later first payments on reconciliation 1515ms
+   ✓ owner referral reward database prototype > never grants a milestone twice and preserves permanent status 1335ms
+   ✓ owner referral reward database prototype > reports manual-payment earnings using Indian month boundaries and enforces admin access 1217ms
+   ✓ owner referral reward database prototype > processes owner rewards in bounded, rotating batches without duplicate grants 1009ms
+   ✓ owner referral reward database prototype > isolates a failed referrer and retries after the cause is repaired 879ms
+   ✓ owner referral reward database prototype > does not expose reconciliation or ledger data to ordinary clients 1053ms
+ ✓ src/lib/reliability-db.test.ts (5 tests) 2018ms
+ ✓ src/lib/inksett-billing-db.test.ts (4 tests) 2413ms
+ ✓ src/lib/inksett-db.test.ts (6 tests) 2196ms
+ ✓ src/app/api/shop/subscription/route.test.ts (5 tests) 34ms
+ ✓ src/app/api/admin/billing/route.test.ts (5 tests) 56ms
+ ✓ src/lib/auto-print-foundation-db.test.ts (7 tests) 2614ms
+ ✓ src/lib/affiliate-commission-db.test.ts (4 tests) 4984ms
+   ✓ affiliate commission and payout database foundation > records exactly 30% of each approved payment including renewals and zero-cost approvals 1811ms
+   ✓ affiliate commission and payout database foundation > records manual payouts idempotently and rejects excess or unauthorized payments 1095ms
+   ✓ affiliate commission and payout database foundation > does not apply the ledger guard to an unrelated approved purchase 1046ms
+   ✓ affiliate commission and payout database foundation > denies client access and prevents service-role direct ledger writes 1031ms
+stderr | src/app/api/admin/subscriptions/route.test.ts > admin subscription APIs > grants or revokes permanent access without a purchase and reports database failures
+Subscription operation failed: database unavailable
+
+ ✓ src/app/api/admin/subscriptions/route.test.ts (5 tests) 29ms
+ ✓ src/app/api/shop/subscription/razorpay-test/route.test.ts (7 tests) 32ms
+ ✓ src/lib/api-subscription.test.ts (4 tests) 8ms
+ ✓ src/lib/razorpay-test-activation-db.test.ts (4 tests) 2079ms
+ ✓ src/app/api/shop/orders/[id]/confirm-payment/route.test.ts (4 tests) 28ms
+ ✓ src/lib/razorpay-test-customer-db.test.ts (3 tests) 2006ms
+ ✓ src/lib/printly-pay/brand-db.test.ts (4 tests) 1868ms
+ ✓ src/middleware.isolated-test.test.ts (4 tests) 14ms
+ ✓ src/lib/razorpay-test-orders-db.test.ts (4 tests) 1993ms
+ ✓ src/app/api/orders/[id]/razorpay-test/route.test.ts (5 tests) 19ms
+ ✓ src/app/api/shop/settings/route.test.ts (3 tests) 26ms
+ ✓ src/lib/payment-qr.test.ts (5 tests) 1145ms
+   ✓ payment QR branding > leaves unusually dense UPI codes unobstructed rather than risking a payment scan 351ms
+stderr | src/app/api/orders/[id]/track/route.test.ts > does not return database diagnostics to a tracking-link holder
+Could not load order tracking: XX000
+
+ ✓ src/app/api/orders/[id]/track/route.test.ts (4 tests) 12ms
+ ✓ src/app/api/orders/[id]/payment-submitted/route.test.ts (3 tests) 22ms
+ ✓ next.config.isolated-test.test.ts (2 tests) 80ms
+ ✓ src/lib/subscription.test.ts (3 tests) 6ms
+ ✓ src/app/shop/(billing)/subscription/page.test.tsx (14 tests) 2102ms
+   ✓ shop subscription payment experience > offers Razorpay test checkout without a real UPI link or manual reference 345ms
+ ✓ src/app/s/[slug]/order/duplex-checkout.test.tsx (8 tests) 3697ms
+   ✓ customer duplex checkout > offers Razorpay test checkout without exposing real UPI details 402ms
+   ✓ customer duplex checkout > allows only an identical ambiguous checkout retry after the shop closes 381ms
+   ✓ customer duplex checkout > recovers an interrupted checkout after reload, without saving contact details or starting another payment 498ms
+   ✓ customer duplex checkout > offers opt-in saved details, restores them on a repeat visit and allows removal before ordering 1207ms
+   ✓ customer duplex checkout > flushes opt-in before checkout, and clearing it cannot alter a safe payment retry 403ms
+ ✓ src/components/printly-pay/Dashboard.test.tsx (11 tests) 1324ms
+   ✓ mounts the shop dashboard instead of a second copy of the billing workspace 476ms
+ ✓ src/app/admin/(console)/subscriptions/page.test.tsx (7 tests) 1080ms
+ ✓ src/components/inksett/PrintlyPay.test.tsx (7 tests) 646ms
+   ✓ gives the QR and system handoff the same shop, amount and reference; a return alone cannot confirm 424ms
+ ✓ src/components/PortalLogin.test.tsx (14 tests) 678ms
+ ✓ src/app/shop/(workspace)/settings/duplex-rates.test.tsx (5 tests) 932ms
+ ✓ src/app/s/[slug]/order/photo-checkout.test.tsx (2 tests) 538ms
+   ✓ uploads every finished sheet without multiplying copies: [ 5 ] 346ms
+ ✓ src/components/inksett/MailDesk.test.tsx (4 tests) 478ms
+ ✓ src/components/ShopShell.availability.test.tsx (11 tests) 281ms
+ ✓ src/components/ShopOrderDetail.duplex.test.tsx (2 tests) 214ms
+ ✓ src/components/ShopShell.android-download.test.tsx (2 tests) 196ms
+ ✓ src/lib/upi-confirmation.test.ts (3 tests) 10ms
+ ✓ src/lib/checkout-recovery-client.test.ts (2 tests) 5ms
+ ✓ src/components/PortalLogin-visibility.test.tsx (1 test) 160ms
+
+ Test Files  45 passed (45)
+      Tests  328 passed (328)
+   Start at  13:01:18
+   Duration  77.71s (transform 2.35s, setup 0ms, collect 9.34s, tests 51.30s, environment 6.70s, prepare 3.09s)
+
