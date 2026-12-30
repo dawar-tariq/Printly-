@@ -76,7 +76,7 @@ class DemoFlowTest {
         compose.onNodeWithText("Paid orders").assertIsDisplayed()
         compose.onNodeWithText("More").performClick()
         waitFor("Subscription")
-        compose.onNodeWithText("Subscription").performClick()
+        compose.onNodeWithText("Subscription").performScrollTo().performClick()
         waitFor("Permanent access")
     }
 }
