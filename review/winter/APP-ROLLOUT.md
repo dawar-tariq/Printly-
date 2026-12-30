@@ -56,3 +56,22 @@ code 12 and requests protected review r2. Five local safeguard tests passed.
 The initial run cannot be called a successful rollout. Fresh signing approval
 may be required for the corrected commit; no protection was bypassed. Public
 2.1.5 and the admin current-release feed remain unchanged.
+
+## Corrected protected build succeeded
+
+The operator approved review r2. Run 52834638023 completed successfully,
+including sign/package/version verification, encrypted artifact upload, and
+creation/download/reverification of the unpublished draft APK.
+
+- Draft release ID: 504495853; tag native-v2.1.6; draft=true, prerelease=true.
+- Draft URL: https://github.com/dawar-tariq/Printly-/releases/tag/untagged-ac5a5018b9729ed960b9
+- Asset: Printly-for-Shops-2.1.6.apk, 13,249,629 bytes.
+- SHA-256: da30477278f41b362cae412ea4e17cd008bc77c16ceaf39fc41679107af79037
+- Reviewed source: ffaf30d73b45d757fc231151f94b213932d72fcb.
+- Broader demo/QA workflow 52834638093 was still running at this checkpoint.
+
+No device upgrade or interactive-device smoke test has been claimed. Public
+release remains 2.1.5. Do not activate a draft/untagged asset URL in admin.
+Production website, current app-release metadata and notification campaigns
+were not changed. Required next gate: actual signed upgrade/device test, then
+publish verified bytes and activate the validated public URL via admin.
