@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from 'next';
 import { MaintenanceGuard } from '@/components/MaintenanceGuard';
 import { siteOrigin } from '@/lib/site-origin';
 import './globals.css';
+import { SeasonalSnow } from '@/components/SeasonalSnow';
 
 const origin = siteOrigin(process.env.NEXT_PUBLIC_SITE_URL);
 const metadataBase = origin ? new URL(origin) : undefined;
@@ -34,6 +35,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <body className="min-h-screen antialiased">
         {process.env.PRINTLY_ISOLATED_TEST === '1' && <div role="status" className="sticky top-0 z-[100] bg-amber-300 px-4 py-2 text-center text-xs font-extrabold text-amber-950">ISOLATED TEST SITE · Synthetic data only. Do not use real shop accounts, files or payments.</div>}
         <MaintenanceGuard>{children}</MaintenanceGuard>
+        {process.env.PRINTLY_SEASONAL_SNOW === '1' && <SeasonalSnow />}
       </body>
     </html>
   );

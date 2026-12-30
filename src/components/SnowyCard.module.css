@@ -1,0 +1,6 @@
+.wrapper { position: relative; }
+.rim { position: absolute; top: -16px; left: 12px; right: 12px; height: 30px; z-index: 2; display: flex; align-items: end; padding-bottom: 2px; touch-action: pan-y; }
+.mound { flex: 1; margin-inline: -2px; border-radius: 65% 75% 30% 35%; background: linear-gradient(#fff 40%, #edf6fb); box-shadow: 0 2px 2px #9cb6c133; transform-origin: bottom; transition: transform 2.2s ease-out, opacity 2.2s ease-out; pointer-events: none; }
+.mound[data-cleared='true'] { transform: translateY(6px) scaleY(.05); opacity: 0; transition-duration: 120ms; }
+@media (prefers-reduced-motion: reduce) { .rim { display: none; } }
+@media print { .rim { display: none !important; } }
